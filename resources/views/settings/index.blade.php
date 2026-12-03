@@ -946,7 +946,7 @@
                             </div>
                             <textarea id="prayer_reminder_template" name="prayer_reminder_template" rows="6"
                                 class="w-full rounded-lg border border-gray-200 bg-transparent px-4 py-2.5 outline-none focus:border-brand-500 dark:border-gray-800 dark:bg-gray-900 dark:text-white text-sm font-mono"
-                                placeholder="🕌 *PENGINGAT WAKTU {sholat_upper}*&#10;&#10;Assalamu'alaikum Wr. Wb.&#10;Yth. Siswa/i &amp; Wali Kelas *{kelas}*,&#10;&#10;{keterangan_waktu}&#10;📅 Hari/Tanggal : {tanggal}&#10;🕐 Waktu Masuk  : *{waktu}*&#10;&#10;Mari berwudhu dan menunaikan sholat tepat waktu. 🤲">{{ $settings['prayer_reminder_template'] ?? '' }}</textarea>
+                                placeholder="🕌 *WAKTU {sholat_upper}*&#10;&#10;Assalamu'alaikum Wr. Wb.&#10;Yth. Siswa/i &amp; Wali Kelas *{kelas}*,&#10;&#10;{keterangan_waktu}&#10;&#10;Mari hentikan aktivitas sejenak untuk menunaikan sholat berjamaah tepat waktu. 🤲">{{ $settings['prayer_reminder_template'] ?? '' }}</textarea>
                             <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                                 Kosongkan untuk menggunakan template default sistem (atau variasi di menu <strong>Template Pesan</strong>). Variabel tersedia:
                                 <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{sholat}</code>,

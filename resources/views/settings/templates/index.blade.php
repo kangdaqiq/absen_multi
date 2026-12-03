@@ -518,7 +518,7 @@ function templateManager() {
             } else if (catKey === 'bolos_ortu') {
                 return "🏃 *Laporan Indikasi Bolos Siswa*\n\nYth. Orang Tua/Wali dari *{nama}*,\n\nPutra/putri Anda terdeteksi tidak melakukan absen keluar/pulang hari ini:\n📅 Tanggal: {tanggal}\n🏫 Kelas : {kelas}\n\nMohon konfirmasi keberadaan anak kepada wali kelas. 🤝";
             } else if (catKey === 'prayer_reminder') {
-                return "🕌 *PENGINGAT WAKTU {sholat_upper}*\n\nAssalamu'alaikum Wr. Wb.\nYth. Siswa/i & Wali Kelas *{kelas}*,\n\n{keterangan_waktu}\n\n📅 Hari/Tanggal : {tanggal}\n🕐 Waktu Masuk  : *{waktu}*\n🏫 Kelas        : {kelas}\n\nMari sejenak berwudhu dan menunaikan sholat tepat waktu. 🤲";
+                return "🕌 *WAKTU {sholat_upper}*\n\nAssalamu'alaikum Wr. Wb.\nYth. Siswa/i & Wali Kelas *{kelas}*,\n\n{keterangan_waktu}\n\nMari hentikan aktivitas sejenak untuk menunaikan sholat berjamaah tepat waktu. 🤲";
             }
             return "📢 *Pemberitahuan Absensi*\n\nHalo, *{nama}* 👋,\n\n📅 Tanggal: {tanggal}\n👤 Nama : {nama}\n🏫 Kelas : {kelas}";
         }

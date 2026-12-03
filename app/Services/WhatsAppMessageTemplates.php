@@ -1477,20 +1477,16 @@ class WhatsAppMessageTemplates
         $advice = match ($prayerKey) {
             'dhuha' => 'Mari sejenak menunaikan Sholat Dhuha agar belajar dan aktivitas hari ini penuh keberkahan. 🤲',
             'dzuhur' => $isFriday
-                ? 'Bagi siswa laki-laki harap bersiap menunaikan Sholat Jumat, dan bagi siswi menunaikan Sholat Dzuhur. 🤲'
+                ? 'Bagi siswa laki-laki harap bersiap menunaikan Sholat Jumat. 🤲'
                 : 'Mari hentikan aktivitas sejenak untuk menunaikan sholat berjamaah tepat waktu. 🤲',
             default => 'Mari sejenak berwudhu dan menunaikan sholat tepat waktu. Semoga Allah memberkahi langkah kita. 🤲',
         };
 
-        $msg  = "{$emoji} *PENGINGAT WAKTU " . strtoupper($prayerName) . "*\n\n";
+        $msg  = "{$emoji} *WAKTU " . strtoupper($prayerName) . "*\n\n";
         $msg .= "Assalamu'alaikum Wr. Wb.\n";
         $msg .= "Yth. Siswa/i & Wali Kelas *{$namaKelas}*,\n\n";
         $msg .= "{$leadText}\n\n";
-        $msg .= "📅 Hari/Tanggal : {$tanggalLabel}\n";
-        $msg .= "🕐 Waktu Masuk  : *{$prayerTime} {$tzLabel}*\n";
-        $msg .= "🏫 Kelas        : {$namaKelas}\n\n";
-        $msg .= "{$advice}\n\n";
-        $msg .= "_Jadwal dihitung otomatis sesuai koordinat sekolah (Standar Kemenag RI)._";
+        $msg .= "{$advice}";
 
         return $msg;
     }

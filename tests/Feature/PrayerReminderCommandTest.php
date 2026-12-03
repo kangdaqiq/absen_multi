@@ -146,15 +146,17 @@ class PrayerReminderCommandTest extends TestCase
         $response = $this->actingAs($this->admin)->put(route('settings.update'), [
             'prayer_reminder_enabled'        => 'true',
             'prayer_reminder_minutes_before' => '10',
+            'prayer_reminder_tahajud_time'   => '03:15',
             'prayer_reminder_list_submitted' => '1',
-            'prayer_reminder_list'           => ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'],
+            'prayer_reminder_list'           => ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'],
         ]);
 
         $response->assertRedirect();
         $this->assertEquals('true', Setting::getVal('prayer_reminder_enabled', 'false', $this->school->id));
         $this->assertEquals('10', Setting::getVal('prayer_reminder_minutes_before', '5', $this->school->id));
+        $this->assertEquals('03:15', Setting::getVal('prayer_reminder_tahajud_time', '03:00', $this->school->id));
         $this->assertEquals(
-            ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'],
+            ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'],
             json_decode(Setting::getVal('prayer_reminder_list', '[]', $this->school->id), true)
         );
 
@@ -318,5 +320,40 @@ class PrayerReminderCommandTest extends TestCase
 
         $secondMsg = MessageQueue::orderByDesc('id')->first()->message;
         $this->assertStringContainsString('[SETTINGS] SHOLAT ASHAR (5m) -> X RPL 1 @ ' . $schedule['ashar'] . ' WIB', $secondMsg);
+    }
+
+    public function test_tahajud_reminder_uses_custom_time_from_school_settings(): void
+    {
+        $this->actingAs($this->admin)->put(route('settings.update'), [
+            'prayer_reminder_enabled'        => 'true',
+            'prayer_reminder_minutes_before' => '5',
+            'prayer_reminder_tahajud_time'   => '03:20',
+            'prayer_reminder_list_submitted' => '1',
+            'prayer_reminder_list'           => ['tahajud'],
+        ]);
+
+        // Before trigger time (03:10) -> should not send
+        $this->artisan('absen:prayer-reminder', [
+            '--school' => $this->school->id,
+            '--now'    => '2026-12-03 03:10',
+        ])->assertExitCode(0);
+        $this->assertDatabaseCount('message_queues', 0);
+
+        // At trigger time (03:20 - 5 min = 03:15) -> sends Sholat Tahajud reminder
+        $this->artisan('absen:prayer-reminder', [
+            '--school' => $this->school->id,
+            '--now'    => '2026-12-03 03:15',
+        ])->assertExitCode(0);
+
+        // Running again 1 minute later should not duplicate
+        $this->artisan('absen:prayer-reminder', [
+            '--school' => $this->school->id,
+            '--now'    => '2026-12-03 03:16',
+        ])->assertExitCode(0);
+
+        $this->assertDatabaseCount('message_queues', 1);
+        $msg = MessageQueue::first()->message;
+        $this->assertStringContainsString('WAKTU SHOLAT TAHAJUD', $msg);
+        $this->assertStringContainsString('Sholat Tahajud', $msg);
     }
 }

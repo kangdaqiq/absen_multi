@@ -165,7 +165,7 @@ class SettingsController extends Controller
 
         // Handle prayer_reminder_list checkbox array (mendukung kondisi semua tidak dicentang)
         if ($request->has('prayer_reminder_list_submitted') || $request->has('prayer_reminder_list')) {
-            $allowedReminderPrayers = ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+            $allowedReminderPrayers = ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
             $selectedReminders = array_values(array_intersect(
                 $allowedReminderPrayers,
                 array_map('strtolower', (array) $request->input('prayer_reminder_list', []))
@@ -175,6 +175,13 @@ class SettingsController extends Controller
 
         if (isset($data['prayer_reminder_minutes_before'])) {
             $data['prayer_reminder_minutes_before'] = (string) max(0, min(60, (int) $data['prayer_reminder_minutes_before']));
+        }
+
+        if (array_key_exists('prayer_reminder_tahajud_time', $data)) {
+            $rawTahajud = trim((string) $data['prayer_reminder_tahajud_time']);
+            $data['prayer_reminder_tahajud_time'] = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $rawTahajud)
+                ? $rawTahajud
+                : '03:00';
         }
 
         // Get and validate school_id

@@ -1421,6 +1421,7 @@ class WhatsAppMessageTemplates
         $prayerKey = strtolower($prayerKey);
 
         $prayerName = match ($prayerKey) {
+            'tahajud' => 'Sholat Tahajud',
             'subuh'   => 'Sholat Subuh',
             'dhuha'   => 'Sholat Dhuha',
             'dzuhur'  => $isFriday ? 'Sholat Jumat' : 'Sholat Dzuhur',
@@ -1431,6 +1432,7 @@ class WhatsAppMessageTemplates
         };
 
         $emoji = match ($prayerKey) {
+            'tahajud' => '🌌',
             'subuh'   => '🌅',
             'dhuha'   => '☀️',
             'dzuhur'  => '🕌',
@@ -1475,6 +1477,7 @@ class WhatsAppMessageTemplates
         }
 
         $advice = match ($prayerKey) {
+            'tahajud' => 'Mari bangun sejenak di sepertiga malam untuk menunaikan Sholat Tahajud dan bermunajat kepada Allah. 🤲',
             'dhuha' => 'Mari sejenak menunaikan Sholat Dhuha agar belajar dan aktivitas hari ini penuh keberkahan. 🤲',
             'dzuhur' => $isFriday
                 ? 'Bagi siswa laki-laki harap bersiap menunaikan Sholat Jumat. 🤲'

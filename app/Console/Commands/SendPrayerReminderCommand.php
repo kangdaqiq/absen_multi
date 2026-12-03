@@ -17,13 +17,13 @@ class SendPrayerReminderCommand extends Command
 {
     protected $signature = 'absen:prayer-reminder
                             {--school= : ID sekolah khusus (opsional)}
-                            {--prayer= : Sholat tertentu: subuh, dhuha, dzuhur, ashar, maghrib, isya (opsional)}
+                            {--prayer= : Sholat tertentu: tahajud, subuh, dhuha, dzuhur, ashar, maghrib, isya (opsional)}
                             {--now= : Simulasi waktu lokal Y-m-d H:i (opsional)}
                             {--force : Paksa kirim tanpa cek jam & duplikat}';
 
-    protected $description = 'Kirim pengingat jadwal sholat 5 waktu & dhuha ke grup WhatsApp kelas';
+    protected $description = 'Kirim pengingat jadwal sholat 5 waktu, tahajud & dhuha ke grup WhatsApp kelas';
 
-    private const ALL_PRAYERS = ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+    private const ALL_PRAYERS = ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
 
     public function handle(PrayerTimeService $prayerService): int
     {
@@ -118,11 +118,15 @@ class SendPrayerReminderCommand extends Command
         $tanggalLabel = $now->copy()->locale('id')->translatedFormat('l, d F Y');
 
         foreach ($enabledPrayers as $prayerKey) {
-            if (empty($schedule[$prayerKey])) {
-                continue;
+            if ($prayerKey === 'tahajud') {
+                $rawTahajud = Setting::getVal('prayer_reminder_tahajud_time', '03:00', $school->id);
+                $prayerTimeStr = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $rawTahajud) ? $rawTahajud : '03:00';
+            } else {
+                if (empty($schedule[$prayerKey])) {
+                    continue;
+                }
+                $prayerTimeStr = $schedule[$prayerKey];
             }
-
-            $prayerTimeStr = $schedule[$prayerKey];
             $prayerCarbon = Carbon::createFromFormat('Y-m-d H:i', "{$today} {$prayerTimeStr}", $tz);
             $triggerAt = $prayerCarbon->copy()->subMinutes($minutesBefore);
             $windowEnd = $triggerAt->copy()->addMinutes(5);

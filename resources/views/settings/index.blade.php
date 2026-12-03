@@ -848,24 +848,25 @@
 
                     @php
                         $reminderEnabled = ($settings['prayer_reminder_enabled'] ?? 'false') === 'true';
-                        $defaultReminderList = ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+                        $defaultReminderList = ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
                         $rawReminderList = $settings['prayer_reminder_list'] ?? null;
                         $reminderPrayers = $rawReminderList !== null
                             ? (is_array($rawReminderList) ? $rawReminderList : (json_decode($rawReminderList, true) ?? []))
                             : $defaultReminderList;
                         $reminderPrayers = array_map('strtolower', $reminderPrayers);
                         $reminderMinutesBefore = (int) ($settings['prayer_reminder_minutes_before'] ?? 5);
+                        $reminderTahajudTime = $settings['prayer_reminder_tahajud_time'] ?? '03:00';
                     @endphp
 
-                    <!-- Pengingat Sholat 5 Waktu & Dhuha ke Grup WhatsApp Kelas -->
+                    <!-- Pengingat Sholat 5 Waktu, Tahajud & Dhuha ke Grup WhatsApp Kelas -->
                     <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900/50 shadow-xs space-y-5">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
                             <div>
                                 <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 flex items-center gap-2">
-                                    <i class="fab fa-whatsapp text-emerald-500"></i> Pengingat Sholat 5 Waktu &amp; Dhuha ke Grup Kelas
+                                    <i class="fab fa-whatsapp text-emerald-500"></i> Pengingat Sholat 5 Waktu, Tahajud &amp; Dhuha ke Grup Kelas
                                 </h4>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                    Kirim pesan pengingat waktu sholat secara otomatis ke grup WhatsApp masing-masing kelas berdasarkan jadwal hisab sekolah di atas.
+                                    Kirim pesan pengingat waktu sholat secara otomatis ke grup WhatsApp masing-masing kelas berdasarkan jadwal hisab sekolah &amp; jam custom Tahajud.
                                 </p>
                             </div>
                             <label for="prayer_reminder_enabled" class="flex items-center justify-between sm:justify-start gap-3 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100 dark:hover:bg-gray-800/80 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 cursor-pointer select-none shrink-0 transition shadow-xs">
@@ -887,6 +888,7 @@
                                 </label>
                                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                     @foreach([
+                                        'tahajud' => 'Sholat Tahajud',
                                         'subuh'   => 'Sholat Subuh',
                                         'dhuha'   => 'Sholat Dhuha',
                                         'dzuhur'  => 'Dzuhur / Jumat',
@@ -905,6 +907,18 @@
                             </div>
 
                             <div class="lg:col-span-5 space-y-4">
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
+                                        Waktu Sholat Tahajud (Custom)
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="time" name="prayer_reminder_tahajud_time"
+                                            value="{{ $reminderTahajudTime }}"
+                                            class="w-36 rounded-lg border border-gray-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-800 dark:bg-gray-900 dark:text-white">
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">Jam sholat Tahajud khusus sekolah ini (default 03:00)</span>
+                                    </div>
+                                </div>
+
                                 <div>
                                     <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
                                         Waktu Pengiriman (Menit Sebelum Masuk Waktu)

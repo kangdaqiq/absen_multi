@@ -1404,4 +1404,94 @@ class WhatsAppMessageTemplates
 
         return $msg;
     }
+
+    /**
+     * Pengingat waktu sholat (5 waktu + Dhuha) ke Grup WhatsApp Kelas
+     */
+    public static function prayerReminderClass(
+        string $prayerKey,
+        string $prayerTime,
+        string $namaKelas,
+        string $tanggalLabel,
+        string $tzLabel = 'WIB',
+        int $minutesBefore = 0,
+        bool $isFriday = false,
+        ?int $schoolId = null
+    ): string {
+        $prayerKey = strtolower($prayerKey);
+
+        $prayerName = match ($prayerKey) {
+            'subuh'   => 'Sholat Subuh',
+            'dhuha'   => 'Sholat Dhuha',
+            'dzuhur'  => $isFriday ? 'Sholat Jumat' : 'Sholat Dzuhur',
+            'ashar'   => 'Sholat Ashar',
+            'maghrib' => 'Sholat Maghrib',
+            'isya'    => 'Sholat Isya',
+            default   => 'Sholat ' . ucfirst($prayerKey),
+        };
+
+        $emoji = match ($prayerKey) {
+            'subuh'   => '🌅',
+            'dhuha'   => '☀️',
+            'dzuhur'  => '🕌',
+            'ashar'   => '🌤️',
+            'maghrib' => '🌆',
+            'isya'    => '🌙',
+            default   => '🕌',
+        };
+
+        $leadText = $minutesBefore > 0
+            ? "Sebentar lagi (±{$minutesBefore} menit lagi) akan memasuki waktu *{$prayerName}*."
+            : "Telah memasuki waktu *{$prayerName}*.";
+
+        $schoolName = ($schoolId && $schoolId > 0)
+            ? (\App\Models\School::find($schoolId)?->name ?? 'Sekolah')
+            : 'Sekolah';
+
+        $variables = [
+            '{sholat}'           => $prayerName,
+            '{sholat_upper}'     => strtoupper($prayerName),
+            '{waktu}'            => "{$prayerTime} {$tzLabel}",
+            '{waktu_sholat}'     => "{$prayerTime} {$tzLabel}",
+            '{jam}'              => $prayerTime,
+            '{zona_waktu}'       => $tzLabel,
+            '{kelas}'            => $namaKelas,
+            '{tanggal}'          => $tanggalLabel,
+            '{menit}'            => (string) $minutesBefore,
+            '{keterangan_waktu}' => $leadText,
+            '{nama_sekolah}'     => $schoolName,
+        ];
+
+        // 1. Cek custom template langsung dari Pengaturan Sekolah
+        $settingTemplate = \App\Models\Setting::getVal('prayer_reminder_template', '', $schoolId);
+        if (!empty($settingTemplate)) {
+            return strtr($settingTemplate, $variables);
+        }
+
+        // 2. Cek variasi custom template dari menu Template Pesan Notifikasi
+        $custom = self::resolveCustomTemplate($schoolId, 'prayer_reminder', $variables, $prayerKey . '_' . $namaKelas);
+        if ($custom !== null) {
+            return $custom;
+        }
+
+        $advice = match ($prayerKey) {
+            'dhuha' => 'Mari sejenak menunaikan Sholat Dhuha agar belajar dan aktivitas hari ini penuh keberkahan. 🤲',
+            'dzuhur' => $isFriday
+                ? 'Bagi siswa laki-laki harap bersiap menunaikan Sholat Jumat, dan bagi siswi menunaikan Sholat Dzuhur. 🤲'
+                : 'Mari hentikan aktivitas sejenak untuk menunaikan sholat berjamaah tepat waktu. 🤲',
+            default => 'Mari sejenak berwudhu dan menunaikan sholat tepat waktu. Semoga Allah memberkahi langkah kita. 🤲',
+        };
+
+        $msg  = "{$emoji} *PENGINGAT WAKTU " . strtoupper($prayerName) . "*\n\n";
+        $msg .= "Assalamu'alaikum Wr. Wb.\n";
+        $msg .= "Yth. Siswa/i & Wali Kelas *{$namaKelas}*,\n\n";
+        $msg .= "{$leadText}\n\n";
+        $msg .= "📅 Hari/Tanggal : {$tanggalLabel}\n";
+        $msg .= "🕐 Waktu Masuk  : *{$prayerTime} {$tzLabel}*\n";
+        $msg .= "🏫 Kelas        : {$namaKelas}\n\n";
+        $msg .= "{$advice}\n\n";
+        $msg .= "_Jadwal dihitung otomatis sesuai koordinat sekolah (Standar Kemenag RI)._";
+
+        return $msg;
+    }
 }

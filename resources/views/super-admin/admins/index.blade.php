@@ -26,6 +26,12 @@
     </div>
 @endif
 
+@if (session('error'))
+    <div class="mb-4 rounded-lg bg-error-500/10 border border-error-500/20 px-4 py-3 text-sm font-medium text-error-600 dark:text-error-400 flex items-center gap-2">
+        <i class="fas fa-exclamation-circle"></i> {{ session('error') }}
+    </div>
+@endif
+
 <div class="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
     <div class="border-b border-stroke py-4 px-6.5 dark:border-strokedark">
         <h3 class="font-medium text-black dark:text-white">
@@ -61,6 +67,13 @@
                         </td>
                         <td class="border-b border-[#eee] py-5 px-4 dark:border-strokedark text-center align-middle">
                             <div class="flex items-center justify-center gap-2">
+                                {{-- Direct Login --}}
+                                <form action="{{ route('super-admin.schools.admins.direct-login', [$school, $admin]) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="text-brand-500 hover:text-brand-700 hover:bg-brand-50 dark:hover:bg-brand-500/10 p-2 rounded-lg transition" title="Direct Login ke akun ini">
+                                        <i class="fas fa-sign-in-alt"></i>
+                                    </button>
+                                </form>
                                 {{-- Edit --}}
                                 <button type="button" class="btnEditAdmin text-orange-500 hover:text-orange-700 hover:bg-orange-50 dark:hover:bg-orange-500/10 p-2 rounded-lg transition"
                                     data-id="{{ $admin->id }}"

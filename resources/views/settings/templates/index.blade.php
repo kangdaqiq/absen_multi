@@ -67,6 +67,7 @@
                         'izin'      => ['label' => 'Izin & Sakit', 'icon' => 'fa-file-medical', 'cats' => ['izin_siswa', 'izin_ortu', 'sakit_siswa', 'sakit_ortu']],
                         'alpha'     => ['label' => 'Alpha & Bolos', 'icon' => 'fa-user-times', 'cats' => ['alpha_siswa', 'alpha_ortu', 'bolos_siswa', 'bolos_ortu']],
                         'guru'      => ['label' => 'Guru & Pegawai', 'icon' => 'fa-chalkboard-teacher', 'cats' => ['checkin_guru', 'late_guru', 'checkout_guru', 'early_checkout_guru']],
+                        'sholat'    => ['label' => 'Pengingat Sholat', 'icon' => 'fa-mosque', 'cats' => ['prayer_reminder']],
                     ];
                 @endphp
 
@@ -113,6 +114,8 @@
                                                 <i class="fas fa-user-friends"></i>
                                             @elseif($catInfo['target'] === 'guru')
                                                 <i class="fas fa-user-tie"></i>
+                                            @elseif($catInfo['target'] === 'kelas')
+                                                <i class="fas fa-mosque"></i>
                                             @else
                                                 <i class="fas fa-user-graduate"></i>
                                             @endif
@@ -427,6 +430,14 @@ function templateManager() {
                 '{status}': 'Hadir',
                 '{nama_sekolah}': '{{ auth()->user()->school?->name ?? "SMK Assuniyah" }}',
                 '{diotorisasi}': 'Bpk. Budi Santoso',
+                '{sholat}': 'Sholat Dzuhur',
+                '{sholat_upper}': 'SHOLAT DZUHUR',
+                '{waktu}': '11:52 WIB',
+                '{waktu_sholat}': '11:52 WIB',
+                '{jam}': '11:52',
+                '{zona_waktu}': 'WIB',
+                '{menit}': '5',
+                '{keterangan_waktu}': 'Sebentar lagi (±5 menit lagi) akan memasuki waktu *Sholat Dzuhur*.',
                 '{salam}': this.formCategory.includes('ortu') ? 'Yth. Orang Tua/Wali Ahmad Pratama,' : 'Halo, Ahmad Pratama 👋,',
                 '{penutup}': this.formCategory.includes('ortu') ? '\n\nSilakan balas pesan ini dengan kata OK sebagai konfirmasi Anda.' : '\n\nSilakan balas pesan ini singkat saja (contoh: OK).'
             };
@@ -453,6 +464,14 @@ function templateManager() {
                 '{status}': 'Hadir',
                 '{nama_sekolah}': '{{ auth()->user()->school?->name ?? "SMK Assuniyah" }}',
                 '{diotorisasi}': 'Bpk. Budi Santoso',
+                '{sholat}': 'Sholat Dzuhur',
+                '{sholat_upper}': 'SHOLAT DZUHUR',
+                '{waktu}': '11:52 WIB',
+                '{waktu_sholat}': '11:52 WIB',
+                '{jam}': '11:52',
+                '{zona_waktu}': 'WIB',
+                '{menit}': '5',
+                '{keterangan_waktu}': 'Sebentar lagi (±5 menit lagi) akan memasuki waktu *Sholat Dzuhur*.',
                 '{salam}': category.includes('ortu') ? 'Yth. Orang Tua/Wali Ahmad Pratama,' : 'Halo, Ahmad Pratama 👋,',
                 '{penutup}': category.includes('ortu') ? '\n\nSilakan balas pesan ini dengan kata OK sebagai konfirmasi Anda.' : '\n\nSilakan balas pesan ini singkat saja (contoh: OK).'
             };
@@ -498,6 +517,8 @@ function templateManager() {
                 return "🏃 *Pemberitahuan Indikasi Bolos*\n\nHalo, *{nama}* 👋,\n\n📅 Tanggal: {tanggal}\n📊 Status: Bolos (Tidak Absen Pulang)\n\nAnda memiliki riwayat absen masuk tetapi tidak menempelkan kartu saat jam kepulangan.";
             } else if (catKey === 'bolos_ortu') {
                 return "🏃 *Laporan Indikasi Bolos Siswa*\n\nYth. Orang Tua/Wali dari *{nama}*,\n\nPutra/putri Anda terdeteksi tidak melakukan absen keluar/pulang hari ini:\n📅 Tanggal: {tanggal}\n🏫 Kelas : {kelas}\n\nMohon konfirmasi keberadaan anak kepada wali kelas. 🤝";
+            } else if (catKey === 'prayer_reminder') {
+                return "🕌 *PENGINGAT WAKTU {sholat_upper}*\n\nAssalamu'alaikum Wr. Wb.\nYth. Siswa/i & Wali Kelas *{kelas}*,\n\n{keterangan_waktu}\n\n📅 Hari/Tanggal : {tanggal}\n🕐 Waktu Masuk  : *{waktu}*\n🏫 Kelas        : {kelas}\n\nMari sejenak berwudhu dan menunaikan sholat tepat waktu. 🤲";
             }
             return "📢 *Pemberitahuan Absensi*\n\nHalo, *{nama}* 👋,\n\n📅 Tanggal: {tanggal}\n👤 Nama : {nama}\n🏫 Kelas : {kelas}";
         }

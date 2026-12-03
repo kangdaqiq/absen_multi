@@ -121,6 +121,17 @@
             @endforeach
         </ul>
 
+        @if(session()->has('impersonator_id'))
+            <form method="POST" action="{{ route('super-admin.leave-impersonate') }}" class="mt-3">
+                @csrf
+                <button type="submit"
+                    class="flex items-center w-full gap-3 px-3 py-2 font-medium text-amber-700 rounded-lg text-theme-sm bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20">
+                    <i class="fas fa-user-shield w-5 text-center"></i>
+                    Kembali ke Super Admin
+                </button>
+            </form>
+        @endif
+
         <!-- Sign Out -->
         <form method="POST" action="{{ route('logout') }}" id="logout-form">
             @csrf

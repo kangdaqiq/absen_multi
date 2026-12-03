@@ -130,7 +130,13 @@ class PrayerTimeService
 
         $tzVal = Setting::where('school_id', $schoolId)->where('setting_key', 'school_timezone')->value('setting_value');
         if (empty($tzVal)) {
-            $tzVal = Setting::where('school_id', 0)->where('setting_key', 'school_timezone')->value('setting_value') ?: 'Asia/Jakarta';
+            $tzVal = Setting::where('school_id', $schoolId)->where('setting_key', 'timezone')->value('setting_value');
+        }
+        if (empty($tzVal)) {
+            $tzVal = Setting::where('school_id', 0)->where('setting_key', 'school_timezone')->value('setting_value');
+        }
+        if (empty($tzVal)) {
+            $tzVal = Setting::where('school_id', 0)->where('setting_key', 'timezone')->value('setting_value') ?: 'Asia/Jakarta';
         }
 
         $tzOffset = match (strtoupper($tzVal)) {
@@ -184,11 +190,12 @@ class PrayerTimeService
     public function getTodaySchedule(int $schoolId, ?Carbon $date = null): array
     {
         $settings = $this->getSchoolPrayerSettings($schoolId);
+        $targetDate = $date ? $date->copy() : Carbon::now($settings['timezone']);
         $times = $this->calculatePrayerTimes(
             $settings['latitude'],
             $settings['longitude'],
             $settings['timezone_offset'],
-            $date,
+            $targetDate,
             $settings['offsets']
         );
 

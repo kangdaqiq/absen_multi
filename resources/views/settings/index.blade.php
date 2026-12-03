@@ -845,6 +845,123 @@
                             </div>
                         </div>
                     </div>
+
+                    @php
+                        $reminderEnabled = ($settings['prayer_reminder_enabled'] ?? 'false') === 'true';
+                        $defaultReminderList = ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+                        $rawReminderList = $settings['prayer_reminder_list'] ?? null;
+                        $reminderPrayers = $rawReminderList !== null
+                            ? (is_array($rawReminderList) ? $rawReminderList : (json_decode($rawReminderList, true) ?? []))
+                            : $defaultReminderList;
+                        $reminderPrayers = array_map('strtolower', $reminderPrayers);
+                        $reminderMinutesBefore = (int) ($settings['prayer_reminder_minutes_before'] ?? 5);
+                    @endphp
+
+                    <!-- Pengingat Sholat 5 Waktu & Dhuha ke Grup WhatsApp Kelas -->
+                    <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900/50 shadow-xs space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+                            <div>
+                                <h4 class="text-base font-semibold text-gray-800 dark:text-white/90 flex items-center gap-2">
+                                    <i class="fab fa-whatsapp text-emerald-500"></i> Pengingat Sholat 5 Waktu &amp; Dhuha ke Grup Kelas
+                                </h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Kirim pesan pengingat waktu sholat secara otomatis ke grup WhatsApp masing-masing kelas berdasarkan jadwal hisab sekolah di atas.
+                                </p>
+                            </div>
+                            <label for="prayer_reminder_enabled" class="flex items-center justify-between sm:justify-start gap-3 bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100 dark:hover:bg-gray-800/80 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 cursor-pointer select-none shrink-0 transition shadow-xs">
+                                <span class="text-sm font-semibold text-gray-800 dark:text-gray-200">Aktifkan Pengingat Grup</span>
+                                <div class="relative">
+                                    <input type="checkbox" id="prayer_reminder_enabled" name="prayer_reminder_enabled" value="true" class="sr-only" {{ $reminderEnabled ? 'checked' : '' }}>
+                                    <div class="block h-6 w-10 rounded-full bg-gray-300 dark:bg-gray-600 toggle-bg toggle-bg-emerald transition"></div>
+                                    <div class="dot absolute left-1 top-1 h-4 w-4 rounded-full bg-white transition toggle-dot"></div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <input type="hidden" name="prayer_reminder_list_submitted" value="1">
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <div class="lg:col-span-7">
+                                <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
+                                    Waktu Sholat yang Dikirim Pengingatnya
+                                </label>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                    @foreach([
+                                        'subuh'   => 'Sholat Subuh',
+                                        'dhuha'   => 'Sholat Dhuha',
+                                        'dzuhur'  => 'Dzuhur / Jumat',
+                                        'ashar'   => 'Sholat Ashar',
+                                        'maghrib' => 'Sholat Maghrib',
+                                        'isya'    => 'Sholat Isya',
+                                    ] as $remKey => $remTitle)
+                                        <label class="flex items-center gap-2.5 p-3 rounded-lg border border-gray-200 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition">
+                                            <input type="checkbox" name="prayer_reminder_list[]" value="{{ $remKey }}"
+                                                {{ in_array($remKey, $reminderPrayers) ? 'checked' : '' }}
+                                                class="rounded border-gray-300 text-emerald-500 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-900">
+                                            <span class="text-sm font-medium text-gray-800 dark:text-gray-200">{{ $remTitle }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-5 space-y-4">
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
+                                        Waktu Pengiriman (Menit Sebelum Masuk Waktu)
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" name="prayer_reminder_minutes_before" min="0" max="60"
+                                            value="{{ $reminderMinutesBefore }}"
+                                            class="w-28 rounded-lg border border-gray-200 bg-transparent px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-gray-800 dark:bg-gray-900 dark:text-white">
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">Menit sebelum waktu sholat (isi 0 untuk tepat waktu)</span>
+                                    </div>
+                                </div>
+
+                                <div class="rounded-xl border {{ ($waGroupClassCount ?? 0) > 0 ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/30 dark:bg-emerald-900/10' : 'border-amber-200 bg-amber-50/40 dark:border-amber-900/30 dark:bg-amber-900/10' }} p-3.5 text-xs leading-relaxed">
+                                    @if(($waGroupClassCount ?? 0) > 0)
+                                        <span class="text-emerald-800 dark:text-emerald-300">
+                                            <i class="fas fa-check-circle mr-1"></i>
+                                            Terdapat <strong>{{ $waGroupClassCount }} grup WhatsApp kelas</strong> aktif yang terhubung dan siap menerima pengingat sholat.
+                                        </span>
+                                    @else
+                                        <span class="text-amber-800 dark:text-amber-300">
+                                            <i class="fas fa-exclamation-triangle mr-1"></i>
+                                            Belum ada kelas dengan <strong>ID Grup WhatsApp</strong> aktif. Atur di menu <a href="{{ route('kelas.index') }}" class="underline font-semibold">Data Kelas</a> agar pengingat dapat terkirim.
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-gray-100 dark:border-gray-800 pt-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                                <label for="prayer_reminder_template" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
+                                    Template Pesan Pengingat Sholat (Opsional — Kustom)
+                                </label>
+                                @if(Route::has('settings.templates.index'))
+                                    <a href="{{ route('settings.templates.index') }}" class="text-xs font-medium text-brand-500 hover:underline">
+                                        <i class="fas fa-comments mr-1"></i> Atau kelola multi-variasi di Template Pesan
+                                    </a>
+                                @endif
+                            </div>
+                            <textarea id="prayer_reminder_template" name="prayer_reminder_template" rows="6"
+                                class="w-full rounded-lg border border-gray-200 bg-transparent px-4 py-2.5 outline-none focus:border-brand-500 dark:border-gray-800 dark:bg-gray-900 dark:text-white text-sm font-mono"
+                                placeholder="🕌 *PENGINGAT WAKTU {sholat_upper}*&#10;&#10;Assalamu'alaikum Wr. Wb.&#10;Yth. Siswa/i &amp; Wali Kelas *{kelas}*,&#10;&#10;{keterangan_waktu}&#10;📅 Hari/Tanggal : {tanggal}&#10;🕐 Waktu Masuk  : *{waktu}*&#10;&#10;Mari berwudhu dan menunaikan sholat tepat waktu. 🤲">{{ $settings['prayer_reminder_template'] ?? '' }}</textarea>
+                            <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                                Kosongkan untuk menggunakan template default sistem (atau variasi di menu <strong>Template Pesan</strong>). Variabel tersedia:
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{sholat}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{sholat_upper}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{waktu}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{jam}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{zona_waktu}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{kelas}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{tanggal}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{menit}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{keterangan_waktu}</code>,
+                                <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">{nama_sekolah}</code>
+                            </p>
+                        </div>
+                    </div>
                 </div>
                 <div class="mt-8 border-t border-gray-200 pt-6 dark:border-gray-800">
                     <button type="submit"

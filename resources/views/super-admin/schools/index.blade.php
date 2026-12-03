@@ -12,6 +12,18 @@
     </a>
 </div>
 
+@if (session('success'))
+    <div class="mb-4 rounded-lg bg-success-500/10 border border-success-500/20 px-4 py-3 text-sm font-medium text-success-600 dark:text-success-400 flex items-center gap-2">
+        <i class="fas fa-check-circle"></i> {{ session('success') }}
+    </div>
+@endif
+
+@if (session('error'))
+    <div class="mb-4 rounded-lg bg-error-500/10 border border-error-500/20 px-4 py-3 text-sm font-medium text-error-600 dark:text-error-400 flex items-center gap-2">
+        <i class="fas fa-exclamation-circle"></i> {{ session('error') }}
+    </div>
+@endif
+
 <div class="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
     <div class="border-b border-stroke py-4 px-6.5 dark:border-strokedark">
         <h3 class="font-medium text-black dark:text-white">
@@ -180,6 +192,18 @@
                         </td>
                         <td class="border-b border-[#eee] py-5 px-4 dark:border-strokedark align-top">
                             <div class="flex items-center space-x-3">
+                                @if($school->admins_count > 0)
+                                    <form action="{{ route('super-admin.schools.direct-login', $school) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="text-brand-500 hover:text-brand-700 hover:bg-brand-50 dark:hover:bg-brand-500/10 p-2 rounded-lg transition" title="Direct Login ke Admin Sekolah">
+                                            <i class="fas fa-sign-in-alt"></i>
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="text-gray-300 dark:text-gray-600 p-2 cursor-not-allowed" title="Sekolah belum memiliki akun admin">
+                                        <i class="fas fa-sign-in-alt"></i>
+                                    </span>
+                                @endif
                                 <a href="{{ route('super-admin.schools.edit', $school) }}" class="text-warning-500 hover:text-warning-700 hover:bg-warning-50 p-2 rounded-lg transition" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </a>

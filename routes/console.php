@@ -72,3 +72,6 @@ Schedule::command('absen:send-last-seen-reminder')->everyTwoHours()->withoutOver
 // Kirim Push Notification ke Guru Pengajar 5 Menit Sebelum Pelajaran Dimulai
 Schedule::command('absen:notify-jadwal-mengajar --minutes=5')->everyMinute()->withoutOverlapping(5);
 
+// Kirim Pengingat Sholat 5 Waktu & Dhuha ke Grup WhatsApp Kelas
+Schedule::command('absen:prayer-reminder')->everyMinute()->withoutOverlapping(5);
+

@@ -37,7 +37,15 @@ class SettingsController extends Controller
         $prayerService = app(\App\Services\PrayerTimeService::class);
         $prayerSchedule = $prayerService->getTodaySchedule($schoolId);
 
-        return view('settings.index', compact('settings', 'prayerSchedule'));
+        $waGroupClassCount = $schoolId > 0
+            ? \App\Models\Kelas::where('school_id', $schoolId)
+                ->whereNotNull('wa_group_id')
+                ->where('wa_group_id', '!=', '')
+                ->where('is_active_report', true)
+                ->count()
+            : 0;
+
+        return view('settings.index', compact('settings', 'prayerSchedule', 'waGroupClassCount'));
     }
 
     public function update(Request $request)
@@ -128,7 +136,7 @@ class SettingsController extends Controller
             );
         }
 
-        $data = $request->except('_token', '_method', 'logo', 'license_key', 'kop_surat', 'pwa_logo');
+        $data = $request->except('_token', '_method', 'logo', 'license_key', 'kop_surat', 'pwa_logo', 'prayer_reminder_list_submitted');
 
         // Handle checkboxes (they don't send data when unchecked)
         $checkboxSettings = [
@@ -141,6 +149,7 @@ class SettingsController extends Controller
             'notification_tele_ortu',
             'geofence_enabled',
             'prayer_enabled',
+            'prayer_reminder_enabled',
         ];
 
         foreach ($checkboxSettings as $checkbox) {
@@ -152,6 +161,20 @@ class SettingsController extends Controller
         // Handle prayer_active_list checkbox array
         if ($request->has('prayer_active_list')) {
             $data['prayer_active_list'] = json_encode(array_values((array) $request->input('prayer_active_list', [])));
+        }
+
+        // Handle prayer_reminder_list checkbox array (mendukung kondisi semua tidak dicentang)
+        if ($request->has('prayer_reminder_list_submitted') || $request->has('prayer_reminder_list')) {
+            $allowedReminderPrayers = ['subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+            $selectedReminders = array_values(array_intersect(
+                $allowedReminderPrayers,
+                array_map('strtolower', (array) $request->input('prayer_reminder_list', []))
+            ));
+            $data['prayer_reminder_list'] = json_encode($selectedReminders);
+        }
+
+        if (isset($data['prayer_reminder_minutes_before'])) {
+            $data['prayer_reminder_minutes_before'] = (string) max(0, min(60, (int) $data['prayer_reminder_minutes_before']));
         }
 
         // Get and validate school_id

@@ -96,12 +96,15 @@ Route::get('/invoice/{token}/status', [PublicInvoiceController::class, 'checkSta
 
 // Super Admin Routes
 Route::middleware(['auth', 'self_hosted_guard'])->prefix('super-admin')->name('super-admin.')->group(function () {
+    Route::post('/leave-impersonate', [App\Http\Controllers\SuperAdmin\ImpersonationController::class, 'leave'])->name('leave-impersonate');
+
     Route::middleware('role:super_admin')->group(function () {
 
         Route::get('/dashboard', [App\Http\Controllers\SuperAdmin\DashboardController::class, 'index'])->name('dashboard');
 
         // Schools Management
         Route::resource('schools', App\Http\Controllers\SuperAdmin\SchoolController::class);
+        Route::post('schools/{school}/direct-login', [App\Http\Controllers\SuperAdmin\ImpersonationController::class, 'loginSchool'])->name('schools.direct-login');
         Route::patch('schools/{school}/toggle-bot', [App\Http\Controllers\SuperAdmin\SchoolController::class, 'toggleBot'])->name('schools.toggle-bot');
         Route::patch('schools/{school}/toggle-photo', [App\Http\Controllers\SuperAdmin\SchoolController::class, 'togglePhoto'])->name('schools.toggle-photo');
         Route::patch('schools/{school}/toggle-face', [App\Http\Controllers\SuperAdmin\SchoolController::class, 'toggleFace'])->name('schools.toggle-face');
@@ -123,6 +126,7 @@ Route::middleware(['auth', 'self_hosted_guard'])->prefix('super-admin')->name('s
         Route::post('/storage/purge-garbage', [App\Http\Controllers\SuperAdmin\StorageServerController::class, 'purgeGarbage'])->name('storage.purge-garbage');
 
         // School Admins Management (nested resource)
+        Route::post('schools/{school}/admins/{admin}/direct-login', [App\Http\Controllers\SuperAdmin\ImpersonationController::class, 'loginAdmin'])->name('schools.admins.direct-login');
         Route::resource('schools.admins', App\Http\Controllers\SuperAdmin\SchoolAdminController::class);
         
         // School Devices Management (nested resource)

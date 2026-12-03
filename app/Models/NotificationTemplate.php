@@ -50,6 +50,9 @@ class NotificationTemplate extends Model
         // Tabungan Siswa
         'tabungan_ortu'        => ['label' => 'Transaksi Tabungan (ke Orang Tua)', 'target' => 'ortu', 'desc' => 'Notifikasi dikirim ke nomor WhatsApp orang tua saat siswa melakukan setor atau tarik tabungan.'],
         'tabungan_siswa'       => ['label' => 'Transaksi Tabungan (ke Siswa)', 'target' => 'siswa', 'desc' => 'Notifikasi dikirim ke nomor WhatsApp siswa saat melakukan setor atau tarik tabungan.'],
+
+        // Pengingat Sholat Grup Kelas
+        'prayer_reminder'      => ['label' => 'Pengingat Sholat (Grup Kelas)', 'target' => 'kelas', 'desc' => 'Pengingat waktu sholat 5 waktu & Dhuha yang dikirim otomatis ke grup WhatsApp kelas.'],
     ];
 
     /**
@@ -75,6 +78,13 @@ class NotificationTemplate extends Model
         '{kode}'                => 'No. Referensi Transaksi (contoh: TAB-20261123-0001)',
         '{petugas}'             => 'Nama Petugas Bendahara / Kasir',
         '{keterangan}'          => 'Catatan Transaksi',
+        '{sholat}'              => 'Nama Sholat (contoh: Sholat Dzuhur / Sholat Dhuha / Sholat Jumat)',
+        '{sholat_upper}'        => 'Nama Sholat Huruf Kapital (contoh: SHOLAT DZUHUR)',
+        '{waktu}'               => 'Waktu Masuk Sholat Lengkap (contoh: 11:52 WIB)',
+        '{jam}'                 => 'Jam Masuk Sholat (contoh: 11:52)',
+        '{zona_waktu}'          => 'Zona Waktu (WIB / WITA / WIT)',
+        '{menit}'               => 'Menit Sebelum Masuk Waktu (contoh: 5)',
+        '{keterangan_waktu}'    => 'Kalimat Keterangan Waktu Otomatis',
     ];
 
     public function school(): BelongsTo

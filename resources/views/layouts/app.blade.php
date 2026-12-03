@@ -218,6 +218,26 @@
             @include('layouts.app-header')
             <!-- app header end -->
             <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6 relative" :class="{ '!max-w-none !w-full': $store.sidebar.isFullScreen }">
+                @if(session()->has('impersonator_id'))
+                    <div x-show="!$store.sidebar.isFullScreen"
+                        class="mb-4 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                        <div class="flex items-center gap-2.5 text-sm">
+                            <i class="fas fa-user-secret text-amber-600 dark:text-amber-400"></i>
+                            <span>
+                                Mode Direct Login: Anda sedang masuk sebagai admin
+                                <strong>{{ session('impersonated_school_name', auth()->user()?->school?->name ?? 'Sekolah') }}</strong>
+                                ({{ auth()->user()?->full_name }}).
+                            </span>
+                        </div>
+                        <form action="{{ route('super-admin.leave-impersonate') }}" method="POST" class="shrink-0">
+                            @csrf
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition">
+                                <i class="fas fa-arrow-left"></i> Kembali ke Super Admin
+                            </button>
+                        </form>
+                    </div>
+                @endif
                 @yield('content')
             </div>
         </div>

@@ -899,6 +899,61 @@ class GuruController extends Controller
         return $response;
     }
 
+    public function exportExcel(Request $request)
+    {
+        $user = auth()->user();
+        $school = $user?->school;
+        $labelKaryawan = $school?->employeeLabel() ?? 'Guru';
+        $labelNip = $school?->nipLabel() ?? 'NIP';
+
+        $query = Guru::with(['defaultShift', 'user'])->orderBy('nama');
+
+        if ($user && !$user->isSuperAdmin()) {
+            $query->where('school_id', $user->school_id);
+        }
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                  ->orWhere('nip', 'like', "%{$search}%")
+                  ->orWhere('no_wa', 'like', "%{$search}%");
+            });
+        }
+
+        $gurus = $query->get();
+
+        $rows = [];
+        foreach ($gurus as $idx => $g) {
+            $rows[] = [
+                $idx + 1,
+                $g->nama,
+                $g->nip ?: '-',
+                $g->no_wa ?: '-',
+                $g->user?->username ?: '-',
+                $g->defaultShift?->nama_shift ?: '-',
+                $g->tgl_lahir ? \Carbon\Carbon::parse($g->tgl_lahir)->format('d/m/Y') : '-',
+                $g->uid_rfid ?: '-',
+                $g->id_finger ?: '-',
+            ];
+        }
+
+        $schoolName = $school?->name ?? 'SEKOLAH';
+        $title = 'DATA ' . strtoupper($labelKaryawan) . ' - ' . strtoupper($schoolName);
+        $subtitle = 'Tanggal Unduh: ' . now()->format('d/m/Y H:i') . ' | Total: ' . $gurus->count() . ' ' . $labelKaryawan;
+
+        return app(\App\Services\ExcelExportService::class)->streamDownload(
+            sheetTitle: 'Data ' . $labelKaryawan,
+            title: $title,
+            subtitle: $subtitle,
+            headers: ['No', 'Nama Lengkap', $labelNip, 'No WhatsApp', 'Username Akun', 'Shift Default', 'Tanggal Lahir', 'UID RFID', 'ID Finger'],
+            rows: $rows,
+            fileName: 'Data_Guru_' . now()->format('Ymd_His') . '.xlsx',
+            stringCols: [3, 4, 5, 7, 8, 9],
+            centerCols: [1, 3, 4, 7, 8, 9]
+        );
+    }
+
     private function normalizeWa($wa)
     {
         if (!$wa)

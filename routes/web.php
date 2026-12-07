@@ -206,12 +206,14 @@ Route::middleware('auth')->group(function () {
         Route::delete('kelas/bulk-destroy', [KelasController::class, 'bulkDestroy'])->name('kelas.bulk-destroy');
         Route::resource('jurusan', App\Http\Controllers\JurusanController::class)->except(['create', 'show', 'edit']);
         Route::resource('kelas', KelasController::class)->except(['create', 'show', 'edit']);
+        Route::get('mapel/export', [App\Http\Controllers\MapelController::class, 'exportExcel'])->name('mapel.export');
         Route::resource('mapel', App\Http\Controllers\MapelController::class)->except(['create', 'show', 'edit']);
         Route::post('jam-pelajaran/{id}/toggle-status', [App\Http\Controllers\JamPelajaranController::class, 'toggleStatus'])->name('jam-pelajaran.toggle-status');
         Route::post('jam-pelajaran/generate-presets', [App\Http\Controllers\JamPelajaranController::class, 'generatePresets'])->name('jam-pelajaran.generate-presets');
         Route::put('jam-pelajaran/bulk-update', [App\Http\Controllers\JamPelajaranController::class, 'bulkUpdate'])->name('jam-pelajaran.bulk-update');
         Route::delete('jam-pelajaran/bulk-destroy', [App\Http\Controllers\JamPelajaranController::class, 'bulkDestroy'])->name('jam-pelajaran.bulk-destroy');
         Route::resource('jam-pelajaran', App\Http\Controllers\JamPelajaranController::class)->except(['create', 'show', 'edit']);
+        Route::get('guru/export', [GuruController::class, 'exportExcel'])->name('guru.export');
         Route::resource('guru', GuruController::class)->except(['create', 'show', 'edit']);
         Route::patch('guru/{id}/toggle-bot-access', [GuruController::class, 'toggleBotAccess'])->name('guru.toggle-bot-access');
         Route::match(['post', 'delete'], 'guru/{id}/delete-face', [GuruController::class, 'deleteFaceId'])->name('guru.delete-face');
@@ -221,6 +223,7 @@ Route::middleware('auth')->group(function () {
     // Absensi, Tabungan & Rekap Routes (Includes Bendahara, Wali Kelas & Waka Kurikulum)
     Route::middleware('role:admin,teacher,wali_kelas,waka_kurikulum,bendahara')->group(function () {
         // Jadwal Pembelajaran
+        Route::get('jadwal-pelajaran/export', [App\Http\Controllers\JadwalPelajaranController::class, 'exportExcel'])->name('jadwal-pelajaran.export');
         Route::get('jadwal-pelajaran/download-template', [App\Http\Controllers\JadwalPelajaranController::class, 'downloadTemplate'])->name('jadwal-pelajaran.download-template');
         Route::post('jadwal-pelajaran/import', [App\Http\Controllers\JadwalPelajaranController::class, 'import'])->name('jadwal-pelajaran.import');
         Route::delete('jadwal-pelajaran/bulk-destroy', [App\Http\Controllers\JadwalPelajaranController::class, 'bulkDestroy'])->name('jadwal-pelajaran.bulk-destroy');

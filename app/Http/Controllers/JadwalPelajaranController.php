@@ -1002,4 +1002,90 @@ class JadwalPelajaranController extends Controller
         // Ini memastikan jadwal tetap berhasil diimpor dengan jam & waktu yang dipilih tanpa ditolak error
         return $matchInCollection($allJamPelajaran);
     }
+
+    public function exportExcel(Request $request)
+    {
+        $user = auth()->user();
+        $query = JadwalPelajaran::with(['guru', 'kelas', 'mapel', 'jamPelajaran', 'jamPelajaranAkhir']);
+
+        if ($user && !$user->isSuperAdmin()) {
+            $query->where('school_id', $user->school_id);
+        }
+
+        if ($request->filled('hari')) {
+            $query->where('hari', $request->hari);
+        }
+        if ($request->filled('kelas_id')) {
+            $query->where('kelas_id', $request->kelas_id);
+        }
+        if ($request->filled('guru_id')) {
+            $query->where('guru_id', $request->guru_id);
+        }
+        if ($request->filled('mapel_id')) {
+            $query->where('mapel_id', $request->mapel_id);
+        }
+        if ($request->filled('search')) {
+            $search = trim((string) $request->search);
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('mapel', fn($m) => $m->where('nama_mapel', 'like', "%{$search}%"))
+                  ->orWhereHas('guru', fn($g) => $g->where('nama', 'like', "%{$search}%"))
+                  ->orWhereHas('kelas', fn($k) => $k->where('nama_kelas', 'like', "%{$search}%"))
+                  ->orWhere('jam_ke', 'like', "%{$search}%")
+                  ->orWhere('ruangan', 'like', "%{$search}%");
+            });
+        }
+
+        $dayOrder = [
+            'Senin'  => 1,
+            'Selasa' => 2,
+            'Rabu'   => 3,
+            'Kamis'  => 4,
+            'Jumat'  => 5,
+            'Sabtu'  => 6,
+            'Minggu' => 7,
+        ];
+
+        $jadwals = $query->get()
+            ->sortBy(function ($item) use ($dayOrder) {
+                $d = $dayOrder[$item->hari] ?? 99;
+                $t = substr((string) $item->jam_mulai, 0, 5);
+                $k = $item->kelas?->nama_kelas ?? '';
+                return sprintf('%02d_%s_%s', $d, $t, $k);
+            })
+            ->values();
+
+        $rows = [];
+        foreach ($jadwals as $idx => $j) {
+            $jamMulai = $j->jam_mulai ? substr((string) $j->jam_mulai, 0, 5) : '--:--';
+            $jamSelesai = $j->jam_selesai ? substr((string) $j->jam_selesai, 0, 5) : '--:--';
+            $jamKeLabel = $j->jam_ke ? ('Jam ' . $j->jam_ke) : ($j->jamPelajaran?->nama_jam ?: '-');
+
+            $rows[] = [
+                $idx + 1,
+                $j->hari,
+                $jamKeLabel,
+                "{$jamMulai} - {$jamSelesai}",
+                $j->kelas?->nama_kelas ?: '-',
+                $j->mapel?->nama_mapel ?: '-',
+                $j->guru?->nama ?: '-',
+                $j->ruangan ?: '-',
+                $j->keterangan ?: '-',
+            ];
+        }
+
+        $schoolName = $user?->school?->name ?? 'SEKOLAH';
+        $title = 'JADWAL PEMBELAJARAN - ' . strtoupper($schoolName);
+        $subtitle = 'Tanggal Unduh: ' . now()->format('d/m/Y H:i') . ' | Total: ' . $jadwals->count() . ' Sesi Jadwal';
+
+        return app(\App\Services\ExcelExportService::class)->streamDownload(
+            sheetTitle: 'Jadwal Pembelajaran',
+            title: $title,
+            subtitle: $subtitle,
+            headers: ['No', 'Hari', 'Jam Ke', 'Waktu', 'Kelas', 'Mata Pelajaran', 'Guru Pengajar', 'Ruangan', 'Keterangan'],
+            rows: $rows,
+            fileName: 'Jadwal_Pembelajaran_' . now()->format('Ymd_His') . '.xlsx',
+            stringCols: [3, 4],
+            centerCols: [1, 2, 3, 4]
+        );
+    }
 }

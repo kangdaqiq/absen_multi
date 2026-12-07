@@ -23,6 +23,9 @@
         <button @click="$dispatch('open-modal', 'modalImportGuru')" class="inline-flex items-center justify-center gap-2.5 rounded-lg bg-success-500 px-4 py-2 text-center font-medium text-white hover:bg-success-600 transition shadow-xs">
             <i class="fas fa-file-excel"></i> Import Excel
         </button>
+        <a href="{{ route('guru.export', request()->query()) }}" class="inline-flex items-center justify-center gap-2.5 rounded-lg bg-emerald-600 px-4 py-2 text-center font-medium text-white hover:bg-emerald-700 transition shadow-xs">
+            <i class="fas fa-file-export"></i> Export Excel
+        </a>
         <button @click="$dispatch('open-modal', 'modalTambahGuru')" class="inline-flex items-center justify-center gap-2.5 rounded-lg bg-brand-500 px-4 py-2 text-center font-medium text-white hover:bg-brand-600 transition shadow-xs">
             <i class="fas fa-plus"></i> Tambah {{ $labelKaryawan }}
         </button>

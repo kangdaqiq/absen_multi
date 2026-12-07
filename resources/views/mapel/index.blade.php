@@ -15,6 +15,10 @@
             class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-center font-medium text-gray-700 hover:bg-gray-50 transition dark:border-gray-800 dark:bg-gray-dark dark:text-gray-300 dark:hover:bg-gray-800 shadow-sm text-sm">
             <i class="fas fa-calendar-alt text-brand-500"></i> Lihat Jadwal Pelajaran
         </a>
+        <a href="{{ route('mapel.export', request()->query()) }}"
+            class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-center font-medium text-white hover:bg-emerald-700 transition shadow-sm text-sm">
+            <i class="fas fa-file-export"></i> Export Excel
+        </a>
     </x-page-header>
 
     @if(session('success'))

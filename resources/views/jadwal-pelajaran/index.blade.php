@@ -17,6 +17,10 @@
                 class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-center font-medium text-gray-700 hover:bg-gray-50 transition dark:border-gray-800 dark:bg-gray-dark dark:text-gray-300 dark:hover:bg-gray-800 shadow-sm text-sm">
                 <i class="fas fa-clipboard-check text-brand-500"></i> Absensi Hari Ini
             </a>
+            <a href="{{ route('jadwal-pelajaran.export', request()->query()) }}"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-center font-medium text-white hover:bg-emerald-700 transition shadow-sm text-sm">
+                <i class="fas fa-file-export"></i> Export Excel
+            </a>
             @if(in_array(auth()->user()->role, ['admin', 'super_admin', 'waka_kurikulum']))
                 <button type="button" @click="$dispatch('open-modal', 'modalImportJadwal')"
                     class="inline-flex items-center justify-center gap-2 rounded-lg border border-success-300 bg-success-50 px-3.5 py-2.5 text-center font-medium text-success-700 hover:bg-success-100 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-400 transition shadow-sm text-sm cursor-pointer"

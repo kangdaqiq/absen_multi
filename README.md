@@ -1,395 +1,155 @@
-# 📚 Sistem Absensi Sekolah
+<div align="center">
 
-Sistem absensi berbasis web untuk sekolah dengan dukungan RFID dan Fingerprint, notifikasi WhatsApp otomatis, laporan kehadiran real-time, dan arsitektur **multi-tenant** (banyak sekolah dalam satu instalasi).
+# 🏫 Jagat Absen — Sistem Presensi & Manajemen Sekolah Cerdas
 
-## ✨ Fitur Utama
+**Platform web terpadu untuk presensi otomatis, manajemen akademik KBM, kedisiplinan BK, ibadah, dan tabungan siswa digital dengan dukungan IoT (RFID & Fingerprint), AI Face Recognition, serta notifikasi real-time.**
 
-### 🎯 Absensi Multi-Mode
-- **RFID Card** — tap kartu untuk absensi
-- **Fingerprint** — sidik jari via sensor ESP32
-- **Mode Fleksibel** — 1x scan (masuk saja) atau 2x scan (masuk + pulang)
-- **Gate Control** — buka/tutup gerbang dengan otorisasi guru
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Alpine.js](https://img.shields.io/badge/Alpine.js-3.x-8BC0D0?style=for-the-badge&logo=alpinedotjs&logoColor=black)](https://alpinejs.dev)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://mysql.com)
+[![FastAPI](https://img.shields.io/badge/Face_AI-FastAPI_+_InsightFace-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#1-presensi-multi-modal-iot--ai-face-recognition)
+[![IoT](https://img.shields.io/badge/IoT-ESP8266_%2F_ESP32-E7352C?style=for-the-badge&logo=espressif&logoColor=white)](#1-presensi-multi-modal-iot--ai-face-recognition)
 
-### 📱 Notifikasi WhatsApp
-- Notifikasi real-time check-in/out ke siswa dan orang tua
-- Laporan harian kehadiran ke grup kelas
-- Laporan siswa bermasalah (Alpha/Bolos)
-- Broadcast pesan ke kelas tertentu atau semua siswa
-
-### 📊 Manajemen & Laporan
-- Dashboard real-time kehadiran
-- Laporan harian, mingguan, bulanan
-- Export Excel/CSV dan PDF (kop surat sekolah)
-- Import data siswa & guru dari Excel
-- Deteksi otomatis Alpha dan Bolos
-
-### 🏢 Multi-Tenant
-- Satu instalasi untuk banyak sekolah
-- Super Admin mengelola semua sekolah dari satu panel
-- Setiap sekolah punya data, pengaturan, dan device sendiri
-- **Kuota siswa & guru** per sekolah dapat dibatasi
-
-### 🔑 Kelola Lisensi (Super Admin)
-- Buat & kelola license key untuk client self-hosted
-- Lock lisensi per hostname
-- Monitor last ping dari setiap client
-- Regenerate key dengan satu klik
-
-### 🗂️ Auto Delete History Absen
-- Kuota retensi history per sekolah (3/6/9/12/24/36 bulan atau tidak terbatas)
-- Data otomatis dihapus setiap malam jam 01:00
-- Dry-run mode untuk preview tanpa hapus data
-
-### 🔐 Self-Hosted Mode (Deployment Client)
-- Client deploy di server sendiri via **Docker** (1 perintah)
-- Lisensi divalidasi ke server provider setiap hari
-- Grace period 3 hari jika server tidak dapat dihubungi
-- Super Admin panel otomatis diblokir di mode self-hosted
-
-### ⚙️ Konfigurasi Fleksibel
-- Toggle absen pulang (aktifkan/nonaktifkan)
-- Konfigurasi toleransi keterlambatan per sekolah
-- Pengaturan jadwal otomatis
-- Mode aktif/nonaktif per kelas
+</div>
 
 ---
 
-## 🛠️ Teknologi
+## 🌟 Tentang Aplikasi
+
+**Jagat Absen** adalah solusi digital terpadu berbasis web untuk memodernisasi operasional harian sekolah, madrasah, pesantren, maupun instansi.
+
+Tidak hanya mencatat kehadiran siswa dan guru, aplikasi ini menyatukan perangkat **IoT (RFID & Biometrik Sidik Jari)**, **AI Pengenalan Wajah (Face Recognition)**, **Layar Monitor Kiosk Lobi Real-Time**, pencatatan **Jurnal & Dokumentasi KBM**, **Absensi Sholat berbasis Hisab Kemenag RI**, **Catatan Pelanggaran & Konseling BK**, hingga **Loket Kasir Tabungan Siswa Digital berbasis RFID**.
+
+Antarmuka web dirancang modern menggunakan **Tailwind CSS v4** dan **Alpine.js** dengan dukungan penuh **Dark/Light Mode**, tampilan responsif di desktop maupun ponsel, serta kustomisasi penuh identitas instansi (logo, favicon, kop surat laporan, hingga **PWA**).
+
+---
+
+## 🏗️ Arsitektur Ekosistem
+
+```mermaid
+flowchart LR
+    subgraph Input["Perangkat & Kanal Akses"]
+        IOT["Hardware IoT<br/>ESP8266/ESP32<br/>RFID & Fingerprint"]
+        KIOSK["Web Kiosk Scanner<br/>Face ID & USB RFID"]
+        WEB["Web Dashboard<br/>Multi-Role & Dark Mode"]
+        MOB["Aplikasi Mobile & PWA<br/>Guru & Siswa"]
+        CBT["Aplikasi Ujian / CBT<br/>Integrasi Sync API"]
+    end
+
+    subgraph Core["Jagat Absen Core (Laravel 12)"]
+        API["REST API & Sanctum Auth"]
+        ENGINE["Modul Presensi, KBM,<br/>BK & Tabungan Siswa"]
+        SCHED["Otomasi & Queue Worker"]
+    end
+
+    subgraph Services["Layanan Pendukung"]
+        AI["Face Engine AI<br/>Python FastAPI + InsightFace"]
+        DB["MySQL 8.0"]
+        CLOUD["Backup Otomatis<br/>Lokal & Cloudflare R2"]
+        MSG["WhatsApp Gateway,<br/>Telegram Bot & FCM Push"]
+    end
+
+    IOT --> API
+    KIOSK --> API
+    WEB --> ENGINE
+    MOB --> API
+    CBT --> API
+
+    API --> ENGINE
+    ENGINE --> DB
+    ENGINE --> AI
+    ENGINE --> CLOUD
+    ENGINE --> SCHED
+    SCHED --> MSG
+```
+
+---
+
+## ✨ Modul & Fitur Unggulan
+
+### 1. Presensi Multi-Modal (IoT & AI Face Recognition)
+- **RFID Card (ESP8266/ESP32 & USB Scanner):** Mendukung mode **1x scan** (masuk) maupun **2x scan** (masuk + pulang), penyimpanan antrean *offline* pada mesin scanner saat koneksi internet terputus (sinkronisasi otomatis saat kembali online), serta **Web RFID Simulator** untuk pengujian.
+- **Biometrik Sidik Jari (AS608 & R307):** Pendaftaran (*enrollment*) sidik jari langsung dari dashboard web; dukungan sensor **R307** hingga 1.000 sidik jari dilengkapi *auto-backup* template ke server dan sinkronisasi antar mesin.
+- **AI Face Recognition:** Pengenalan wajah cepat dan akurat berbasis **InsightFace (ArcFace)** dengan ekstraksi vektor 512-dimensi, *CLAHE Auto-Lighting* (tetap akurat di ruangan redup/backlight), dan pengenalan 1:N instan `< 0.5 ms`. Mendukung **Kiosk Scanner Face ID** di browser maupun absensi selfie *geofencing* di aplikasi mobile.
+- **Kartu Gerbang (Gate Cards):** Otorisasi izin pulang lebih awal bagi siswa oleh guru piket atau satpam menggunakan kartu RFID maupun sidik jari khusus.
+
+### 2. Monitoring Real-Time & Layar Kiosk Lobi
+- **Live Presensi Siswa & Mode Fullscreen Kiosk:** Tampilan monitor khusus TV lobi/gerbang sekolah dengan pembaruan instan setiap 1 detik yang menampilkan foto & identitas siswa saat tap, lengkap dengan ringkasan statistik Hadir, Terlambat, dan Belum Tap.
+- **Live Log Sistem & Request Inspector:** Pemantauan lalu lintas data perangkat scanner secara real-time untuk memastikan seluruh mesin berjalan optimal.
+
+### 3. Akademik, Jurnal KBM, Ibadah & Kegiatan
+- **Absensi Per Jam Pelajaran & Jurnal KBM:** Pencatatan kehadiran siswa per mata pelajaran, pengisian jurnal materi ajar (tersedia *Quick Jurnal* di dashboard guru), serta pengingat otomatis 5 menit sebelum jadwal mengajar dimulai.
+- **Dokumentasi Foto/Video KBM:** Unggah bukti dokumentasi kegiatan belajar mengajar di kelas, lengkap dengan **Galeri Publik Dokumentasi KBM** per guru.
+- **Absensi Sholat & Pengingat Waktu Sholat Otomatis:** Perhitungan jadwal sholat harian (Subuh, Dhuha, Dzuhur, Ashar, Maghrib, Isya) secara akurat menggunakan metode **Hisab Kemenag RI** sesuai koordinat lokasi sekolah, pencatatan presensi sholat, rekap Excel/PDF, dan pengingat otomatis ke grup WhatsApp kelas.
+- **Absensi Kegiatan & Ekstrakurikuler:** Pengelolaan sesi kegiatan khusus atau ekstrakurikuler terjadwal beserta laporan kehadirannya.
+- **Portal Pengajuan Izin & Sakit Mandiri:** Halaman publik bagi siswa atau orang tua untuk mengajukan izin/sakit secara online lengkap dengan lampiran surat/foto bukti, pelacakan status pengajuan, persetujuan (Approve/Reject) oleh sekolah, serta perpanjangan otomatis status sakit.
+- **Manajemen Shift & Presensi Guru/Karyawan:** Pengaturan shift kerja, penjadwalan (*plotting*) shift secara massal, dan pemantauan kehadiran guru/staf harian.
+
+### 4. Kedisiplinan Siswa & Konseling BK
+- **Catatan Pelanggaran & Sistem Poin:** Pencatatan pelanggaran siswa dengan tingkat **Ringan, Sedang, dan Berat**, kategori pelanggaran yang dapat disesuaikan dengan tata tertib sekolah, serta akumulasi poin otomatis per siswa.
+- **Riwayat Penanganan & Konseling BK:** Dokumentasi tindak lanjut pembinaan dan konseling (termasuk penerbitan SP 1–4 dan arsip berkas), histori kedisiplinan lengkap per siswa, serta ekspor laporan ke Excel dan PDF.
+
+### 5. Keuangan & Buku Tabungan Siswa Digital
+- **Layar Kasir POS Fullscreen (RFID):** Antarmuka loket transaksi setor dan tarik tabungan berkecepatan tinggi berbasis tap kartu RFID siswa khusus untuk Admin dan Bendahara.
+- **Buku Tabungan Digital & Mutasi:** Pemantauan mutasi harian, rekapitulasi saldo per kelas dan siswa, notifikasi transaksi ke orang tua, akses buku tabungan digital bagi siswa, serta **Cetak Buku Tabungan (PDF)** dan ekspor Excel.
+
+### 6. Notifikasi Multi-Kanal & Otomasi Cerdas
+- **Integrasi WhatsApp Resmi Sekolah:** Terhubung langsung via scan QR Code atau Pairing Code untuk:
+  - Notifikasi *check-in*, keterlambatan, dan *check-out* real-time ke siswa dan orang tua.
+  - Laporan kehadiran harian & mingguan otomatis ke grup kelas, wali kelas, dan pimpinan sekolah.
+  - Deteksi otomatis siswa **Alpha** dan **Bolos** beserta pemberitahuan langsung.
+  - Broadcast pengumuman massal & terjadwal dengan pratinjau format WhatsApp (*bold*, _italic_, ~strike~).
+  - Ucapan selamat ulang tahun otomatis untuk siswa dan guru.
+- **Kustomisasi Template & Proteksi Anti-Blokir:** Editor template pesan fleksibel dengan dukungan variasi teks (**Spintax**), antrean pengiriman pintar (*adaptive delay*), *auto-retry*, dan *auto-reconnect*.
+- **Telegram Bot & Push Notification (FCM):** Saluran notifikasi alternatif melalui Telegram Bot lengkap dengan riwayat pengiriman, serta *push notification* instan ke perangkat Android/iOS.
+
+### 7. Pelaporan Profesional & Master Data
+- **Rekapitulasi Interaktif:** Rekap Absensi Siswa, Kelas, Guru/Karyawan, Mata Pelajaran, Sholat, Kegiatan, Pelanggaran, dan Tabungan lengkap dengan filter periode serta pengurutan (*sorting* ASC/DESC) di setiap kolom.
+- **Ekspor Excel (`.xlsx`) & Cetak PDF Resmi:** Dokumen PDF dilengkapi **kop surat sekolah**, logo instansi, dan blok tanda tangan kepala sekolah/NIP; ekspor Excel dengan tata letak profesional siap olah.
+- **Master Data & Impor Massal:** Pengelolaan Jurusan, Kelas (dukungan hingga 2 wali kelas), Mata Pelajaran, Jam & Jadwal Pelajaran, Data Siswa (impor Excel & impor foto massal via ZIP), Data Guru, dan pembuatan akun pengguna secara massal.
+
+### 8. Integrasi Ekosistem, Branding & Keamanan Data
+- **Aplikasi Mobile & White-Label PWA:** Terintegrasi penuh dengan aplikasi Android/iOS untuk guru dan siswa serta dukungan **PWA** menggunakan nama, logo, dan ikon resmi sekolah.
+- **Integrasi CBT / Aplikasi Ujian:** Sinkronisasi otomatis data siswa, guru, kelas, mata pelajaran, jadwal pelajaran, dan rekap absensi dengan sistem ujian berbasis komputer (CBT).
+- **Kustomisasi Identitas Sekolah:** Pengaturan penuh logo, favicon, tema tampilan, kop surat cetak, dan jadwal operasional sekolah.
+- **Backup & Restore Otomatis:** Pencadangan database berkala secara otomatis (lokal maupun cloud **Cloudflare R2**) serta fitur Backup & Restore mandiri dari dashboard admin.
+- **Keamanan & Audit Log:** Perlindungan *anti-brute force* pada halaman login serta pencatatan lengkap log pengiriman WhatsApp, Telegram, dan aktivitas API.
+
+---
+
+## 👥 Hak Akses Berbasis Peran (Role-Based Access)
+
+| Peran | Ruang Lingkup & Kemampuan Utama |
+| :--- | :--- |
+| **Administrator Sekolah** | Kontrol penuh data master, perangkat scanner & Kiosk (RFID / Fingerprint / Face ID), jadwal & shift, konfigurasi WhatsApp/Telegram, template pesan, broadcast, manajemen user, backup & restore, serta seluruh laporan. |
+| **Waka Kurikulum** | Pengelolaan jadwal & mata pelajaran, pemantauan absensi & rekap siswa/guru, jurnal & dokumentasi KBM, kedisiplinan siswa, serta monitoring real-time. |
+| **Wali Kelas** | Pemantauan presensi harian, rekap absensi siswa & kelas binaan, catatan pelanggaran/BK, serta pantauan saldo tabungan kelasnya. |
+| **Guru Pengajar** | Dashboard guru dengan *Quick Jurnal*, absensi per jam pelajaran, dokumentasi KBM, catatan pelanggaran, serta monitoring tabungan siswa. |
+| **Bendahara Tabungan** | Akses khusus Dashboard Bendahara, Layar Kasir POS Tabungan berbasis RFID, monitoring mutasi transaksi, dan rekap saldo siswa. |
+| **Siswa** | Akses mandiri riwayat kehadiran pribadi, buku tabungan digital, pengajuan izin/sakit online, dan pembaruan profil. |
+
+---
+
+## 🛠️ Teknologi yang Digunakan
 
 | Layer | Teknologi |
-|-------|-----------|
-| Backend | Laravel 11.x |
-| Frontend | Bootstrap 4 (SB Admin 2), jQuery |
-| Database | MySQL 8.0 |
-| Hardware | ESP8266/ESP32 (RFID/Fingerprint) |
-| WhatsApp | **Go WhatsApp — GOWA** (aldinokemal/go-whatsapp-web-multidevice) |
-| Scheduler | Laravel Task Scheduling + Supervisor |
-| Deployment | Docker + Nginx + PHP-FPM |
+| :--- | :--- |
+| **Backend & API** | Laravel 12 (PHP 8.2+), Laravel Sanctum, Task Scheduling & Queue |
+| **Frontend & UI** | Blade, Tailwind CSS v4, Alpine.js, ApexCharts, FullCalendar, Vite 7 |
+| **Database** | MySQL 8.0 |
+| **AI Face Recognition** | Python FastAPI, InsightFace (ArcFace), ONNX Runtime, OpenCV, NumPy |
+| **IoT & Biometrik** | ESP8266 / ESP32 (RFID RC522, Fingerprint AS608 & R307), USB RFID Reader |
+| **Notifikasi & Messaging** | WhatsApp Gateway (GOWA), Telegram Bot API, Firebase Cloud Messaging (FCM HTTP v1) |
+| **Backup & Penyimpanan** | Cloudflare R2 (S3-Compatible), Penyimpanan Lokal / Eksternal |
+| **Laporan & Dokumen** | Laravel DomPDF, PhpSpreadsheet |
 
 ---
 
-## 📋 Persyaratan Sistem
+## 👨‍💻 Kontak & Pengembang
 
-### Hosted (Server Developer)
-- Ubuntu/Debian VPS, PHP >= 8.2, Composer, MySQL 8.0
-- Nginx/Apache, Node.js (aset kompilasi)
-- GOWA binary (Go WhatsApp)
+Dikembangkan oleh **Ahmad Daqiqi** ([@kangdaqiq](https://github.com/kangdaqiq)) — **Jagat Tech**
 
-### Self-Hosted (Server Client via Docker)
-- Docker Engine + Docker Compose
-- Port 80 tersedia
-- Koneksi internet (untuk validasi lisensi)
-- RAM minimal 1GB (direkomendasikan 2GB)
-
----
-
-## 🚀 Instalasi — Hosted (Server Developer)
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/kangdaqiq/absen_multi.git /var/www/absen
-cd /var/www/absen
-composer install --no-dev --optimize-autoloader
-npm install && npm run build
-```
-
-### 2. Konfigurasi Environment
-
-```bash
-cp .env.example .env
-php artisan key:generate
-nano .env
-```
-
-```env
-APP_MODE=hosted          # ← WAJIB: hosted untuk server developer
-APP_URL=https://absen.kangdaqiq.com
-DB_DATABASE=absen_db
-DB_USERNAME=absen_user
-DB_PASSWORD=password_aman
-WA_API_BASE_URL=http://localhost:3000
-WA_API_USER=admin
-WA_API_PASS=changeme
-```
-
-### 3. Migrasi & Setup
-
-```bash
-php artisan migrate
-php artisan storage:link
-php artisan optimize
-```
-
-### 4. Nginx Config
-
-```nginx
-server {
-    listen 80;
-    server_name absen.kangdaqiq.com;
-    root /var/www/absen/public;
-    index index.php;
-
-    location / { try_files $uri $uri/ /index.php?$query_string; }
-    location ~ \.php$ {
-        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        include fastcgi_params;
-    }
-}
-```
-
-### 5. Scheduler & Queue (Supervisor)
-
-```bash
-# Crontab untuk scheduler
-* * * * * cd /var/www/absen && php artisan schedule:run >> /dev/null 2>&1
-```
-
-```ini
-# /etc/supervisor/conf.d/absen-queue.conf
-[program:absen-queue]
-command=php /var/www/absen/artisan queue:work --sleep=3 --tries=3
-autostart=true
-autorestart=true
-user=www-data
-```
-
-### 6. Install GOWA (Go WhatsApp)
-
-```bash
-# Download binary
-wget https://github.com/aldinokemal/go-whatsapp-web-multidevice/releases/latest/download/whatsapp_linux_amd64 -O /usr/local/bin/gowa
-chmod +x /usr/local/bin/gowa
-```
-
-```ini
-# /etc/supervisor/conf.d/absen-gowa.conf
-[program:absen-gowa]
-command=/usr/local/bin/gowa rest --port=3000 --basic-auth=admin:changeme
-autostart=true
-autorestart=true
-user=www-data
-```
-
-```bash
-supervisorctl reread && supervisorctl update && supervisorctl start all
-```
-
-### 7. Update Versi
-
-```bash
-cd /var/www/absen
-git pull origin main
-composer install --no-dev --optimize-autoloader
-npm run build
-php artisan migrate --force
-php artisan optimize
-supervisorctl restart all
-```
-
----
-
-## 🐳 Build & Push Docker Image (untuk Client)
-
-### Build Image
-
-```powershell
-# Di folder project (Windows PowerShell)
-cd D:\ABSENSI\absen_multi
-
-# Build
-docker build -t ghcr.io/kangdaqiq/absen-multi:latest `
-             -t ghcr.io/kangdaqiq/absen-multi:v2.3.0 .
-
-# Push ke GitHub Container Registry
-docker push ghcr.io/kangdaqiq/absen-multi:latest
-docker push ghcr.io/kangdaqiq/absen-multi:v2.3.0
-```
-
-> **Pastikan `npm run build` dijalankan sebelum build Docker** agar aset CSS/JS sudah ter-compile.
-
----
-
-## 🐳 Instalasi — Self-Hosted (Docker untuk Client)
-
-Client hanya butuh **3 file** dari kamu:
-
-| File | Keterangan |
-|------|-----------|
-| `docker-compose.yml` | Definisi semua service |
-| `.env` | Sudah diisi `LICENSE_KEY` oleh developer |
-| `INSTALL.txt` | Panduan singkat |
-
-### Langkah Client
-
-```bash
-# 1. Edit .env (isi bagian yang belum diisi)
-nano .env
-# Wajib diisi: DB_PASSWORD, DB_ROOT_PASSWORD, APP_URL
-
-# 2. Jalankan
-docker compose up -d
-
-# 3. Cek status
-docker compose ps
-docker compose logs app
-
-# 4. Buka browser → APP_URL
-```
-
-### Setup WhatsApp (Sekali)
-
-```bash
-# Buka panel GOWA via browser (dari jaringan yang sama)
-http://IP-server:3001
-
-# Atau via SSH tunnel:
-ssh -L 3001:localhost:3001 user@IP-server
-# Lalu buka: http://localhost:3001
-# Scan QR → selesai, session tersimpan permanen
-```
-
-### Update Versi (Client)
-
-```bash
-docker compose pull
-docker compose up -d
-```
-
----
-
-## ⏰ Jadwal Otomatis (Scheduler)
-
-| Waktu | Command | Keterangan |
-|-------|---------|-----------|
-| Setiap menit | `absen:process-daily` | Auto mark Alpha/Bolos |
-| Setiap menit | `absen:daily-report` | Laporan harian WA |
-| Setiap menit | `wa:process` | Proses antrian WA |
-| Setiap menit | `absen:check-abnormal` | Cek siswa bermasalah |
-| 00:30 | `license:validate` | Refresh cache lisensi (self-hosted) |
-| 01:00 | `absen:auto-delete-history` | Hapus history melewati kuota |
-| 02:00 | `db:backup` | Backup database SQL |
-
----
-
-## 🔑 Sistem Lisensi (Self-Hosted)
-
-Lisensi dikelola dari **Super Admin → Kelola Lisensi** di app hosted kamu.
-
-API validasi: `POST https://absen.kangdaqiq.com/api/license/validate`
-
-> **[SECURITY v2.4.0]** Deteksi mode self-hosted kini berbasis `license_integrity.json`,
-> bukan `APP_MODE`. Client tidak bisa bypass dengan mengubah variabel di `.env`.
-
-| Kondisi | Perilaku App Client |
-|---------|-------------------|
-| Lisensi valid | Berjalan normal ✅ |
-| Server tidak bisa dihubungi | Grace period 3 hari ⚠️ |
-| Grace period habis | App ditangguhkan ❌ |
-| Lisensi expired | Halaman expired ❌ |
-| Lisensi dinonaktifkan | Halaman invalid ❌ |
-
-### Kuota yang bisa dikonfigurasi per lisensi
-
-| Field | Keterangan |
-|-------|------------|
-| `max_schools` | Maks sekolah (0 = unlimited) |
-| `max_students` | Maks siswa (0 = unlimited) |
-| `max_teachers` | Maks guru/karyawan (0 = unlimited) |
-| `max_bot_users` | Maks user yang bisa pakai bot WA (0 = unlimited) |
-
-```bash
-# Command manual di server client
-php artisan license:validate          # cek status
-php artisan license:validate --force  # paksa refresh cache
-```
-
----
-
-## 🔧 Konfigurasi Hardware (ESP8266/ESP32)
-
-```cpp
-const char* serverUrl = "http://your-server.com/api/rfid";
-const char* apiKey    = "YOUR_API_KEY";
-```
-
----
-
-## 🐛 Troubleshooting
-
-### App tidak bisa diakses (self-hosted)
-```bash
-docker compose ps
-docker compose logs app
-docker compose exec app php artisan license:validate
-```
-
-### Lisensi tidak valid padahal baru dibeli
-```bash
-php artisan license:validate --force
-```
-
-### WhatsApp tidak terkirim
-```bash
-php artisan queue:work              # pastikan worker jalan
-# Cek tabel message_queues status='failed'
-```
-
-### Class not found / error autoload
-```bash
-composer dump-autoload
-php artisan optimize:clear
-```
-
----
-
-## 📝 Changelog
-
-### v2.4.0 (2026-05-01)
-- 🔐 **[SECURITY] CheckLicense berbasis integrity file** — tidak bisa di-bypass via `APP_MODE`
-- 🆕 **`max_teachers` & `max_bot_users`** di tabel `licenses` — kuota guru dan user bot per lisensi
-- 🆕 API `/api/license/validate` menyertakan `max_teachers` dan `max_bot_users` dalam response
-- 🔐 Log warning otomatis jika ada percobaan bypass (integrity file ada tapi `APP_MODE` diubah)
-
-### v2.3.0 (2026-04-26)
-- 🆕 **Sistem Lisensi terintegrasi** di Super Admin panel (tidak perlu project terpisah)
-- 🆕 **API validasi lisensi** built-in: `POST /api/license/validate`
-- 🆕 **Lock lisensi per hostname**, regenerate key, monitor last ping
-- 🆕 **Teacher/Staff Quota** — batasi jumlah guru per sekolah
-- 🆕 **Auto Delete History Absen** — kuota retensi 3–36 bulan per sekolah
-- 🐳 **GOWA (Go WhatsApp)** — ganti Node.js Baileys, hemat ~150MB RAM
-- 🐳 Docker: MySQL memory tuning untuk hardware 2GB RAM
-- 🐳 `.dockerignore` — `.env` tidak masuk image
-- 🔐 `SelfHostedGuard` + `CheckLicense` middleware
-- 🔐 Grace period 3 hari jika license server unreachable
-
-### v2.2.0 (2026-04-24)
-- ✨ Pengumuman sekolah
-- ✨ Nomor Operator/PIC per sekolah
-- 🔧 Drop tabel hari_libur
-
-### v2.1.0 (2026-01-11)
-- ✨ Arsitektur multi-tenant
-- ✨ Super Admin panel
-- ✨ WhatsApp Multi-Device per sekolah
-
-### v2.0.0 (2026-01-10)
-- ✨ Toggle absen pulang (1x/2x scan)
-- 🔧 Auto-bolos menyesuaikan mode absensi
-
-### v1.0.0 (2025-12-01)
-- 🎉 Rilis awal sistem absensi
-- ✨ RFID + Fingerprint, WhatsApp, Dashboard
-
----
-
-## 👨‍💻 Developer
-
-Dikembangkan oleh **Ahmad Daqiqi** ([@kangdaqiq](https://github.com/kangdaqiq))
-
-📧 kangdaqiq@gmail.com | [GitHub Issues](https://github.com/kangdaqiq/absen_pro/issues)
-
----
-
-⭐ Jika project ini membantu, jangan lupa beri star di GitHub!
+- 📧 Email: [kangdaqiq@gmail.com](mailto:kangdaqiq@gmail.com)
+- 🐙 GitHub: [github.com/kangdaqiq](https://github.com/kangdaqiq)

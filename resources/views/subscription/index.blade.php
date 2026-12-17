@@ -126,7 +126,7 @@
         getQrisWaLink() {
             if (!this.activeOrder) return '#';
             let phone = '{{ env('DEVELOPER_WA', '6281327735093') }}';
-            let text = `Halo Admin, saya dari *{{ $school->name }}*.%0A%0ASaya sudah melakukan pembayaran via *QRIS Manual* sebesar *Rp ${Number(this.activeOrder.total_amount).toLocaleString('id-ID')}* untuk langganan paket *${this.activeOrder.package_name}*.%0ABerikut bukti pembayarannya:`;
+            let text = `Halo Admin, saya dari *{{ $school->name }}*.%0A%0ASaya sudah melakukan pembayaran via *QRIS* sebesar *Rp ${Number(this.activeOrder.total_amount).toLocaleString('id-ID')}* untuk langganan paket *${this.activeOrder.package_name}*.%0ABerikut bukti pembayarannya:`;
             return `https://wa.me/${phone}?text=${text}`;
         },
         async confirmManualAndRedirect() {

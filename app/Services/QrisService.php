@@ -5,15 +5,24 @@ namespace App\Services;
 use Illuminate\Support\Facades\Log;
 
 /**
- * QrisService - Layanan QRIS Manual (Static & Dynamic EMVCo QRIS)
+ * QrisService - Layanan QRIS Multi-Provider (Static & Dynamic EMVCo QRIS: GoPay default & ShopeePay)
  */
 class QrisService
 {
     /**
-     * Default base static QRIS string (Indonesian National QRIS template).
-     * Template default static QRIS merchant.
+     * Default base static QRIS string GoPay / GoBiz (default provider).
      */
-    public const DEFAULT_BASE_QRIS = '00020101021126610016ID.CO.SHOPEE.WWW01189360091800235336060208235336060303UMI51440014ID.CO.QRIS.WWW0215ID10265729711860303UMI5204581753033605802ID5910Jagat Tech6015TULANGBAWANG BA61053459462070703A0163045F57';
+    public const DEFAULT_GOPAY_QRIS = '00020101021126610014COM.GO-JEK.WWW01189360091430490729470210G0490729470303UMI51440014ID.CO.QRIS.WWW0215ID10266456308010303UMI5204899953033605802ID5910Jagat Tech6015TULANGBAWANG BA61053459462070703A01630420E9';
+
+    /**
+     * Default base static QRIS string ShopeePay (secondary provider).
+     */
+    public const DEFAULT_SHOPEEPAY_QRIS = '00020101021126610016ID.CO.SHOPEE.WWW01189360091800235336060208235336060303UMI51440014ID.CO.QRIS.WWW0215ID10265729711860303UMI5204581753033605802ID5910Jagat Tech6015TULANGBAWANG BA61053459462070703A0163045F57';
+
+    /**
+     * Default base static QRIS string (Indonesian National QRIS template — default GoPay).
+     */
+    public const DEFAULT_BASE_QRIS = self::DEFAULT_GOPAY_QRIS;
 
     /**
      * QRIS service fee codes according to ASPI standard.
@@ -22,23 +31,45 @@ class QrisService
     public const FEE_CODE_RUPIAH = '55020256';
 
     /**
-     * Get Base QRIS string from configuration.
+     * Get Base QRIS string from configuration sesuai provider aktif (gopay | shopeepay).
      */
-    public static function getBaseQrisString(): string
+    public static function getBaseQrisString(?string $provider = null): string
     {
-        $fromConfig = null;
+        $activeProvider = strtolower(trim((string) ($provider ?: ShopeePayService::getDefaultProvider())));
+        $isGoPay = in_array($activeProvider, ['gopay', 'gobiz'], true);
+
+        $providerConfig = null;
+        $genericConfig = null;
+
         if (function_exists('config')) {
             try {
-                $fromConfig = config('services.qris.base_string')
+                $providerConfig = $isGoPay
+                    ? config('services.qris.gopay_base_string')
+                    : config('services.qris.shopeepay_base_string');
+                $genericConfig = config('services.qris.base_string')
                     ?: config('services.qris.qris_string');
             } catch (\Throwable $e) {
                 // Laravel container might not be booted yet
             }
         }
 
-        return $fromConfig
-            ?: (function_exists('env') ? (env('QRIS_BASE_STRING') ?: env('QRIS_STRING')) : null)
-            ?: self::DEFAULT_BASE_QRIS;
+        // Gunakan QRIS_BASE_STRING generik hanya jika cocok dengan provider aktif
+        // (mencegah QRIS ShopeePay lama di .env menimpa provider default GoPay)
+        if (!empty($genericConfig)) {
+            $upper = strtoupper($genericConfig);
+            $looksShopee = str_contains($upper, 'ID.CO.SHOPEE');
+            $looksGopay  = str_contains($upper, 'COM.GO-JEK');
+
+            if (($isGoPay && $looksGopay) || (!$isGoPay && $looksShopee) || (!$looksShopee && !$looksGopay)) {
+                return trim($genericConfig);
+            }
+        }
+
+        if (!empty($providerConfig)) {
+            return trim($providerConfig);
+        }
+
+        return $isGoPay ? self::DEFAULT_GOPAY_QRIS : self::DEFAULT_SHOPEEPAY_QRIS;
     }
 
     /**
@@ -164,22 +195,35 @@ class QrisService
     }
 
     /**
-     * Status mutasi QRIS - Mengambil data mutasi dari ShopeePay Partner API Gateway jika mode otomatis aktif.
+     * Status mutasi QRIS - Mengambil data mutasi dari QRIS Multi-Provider Gateway (GoPay/ShopeePay) jika mode otomatis aktif.
      */
     public static function getMutation(array $filters = []): array
     {
         if (ShopeePayService::isAutomaticMode()) {
             try {
                 $pageSize = $filters['pageSize'] ?? 20;
-                $res = \Illuminate\Support\Facades\Http::withHeaders([
-                    'X-API-Key' => ShopeePayService::getApiKey(),
-                ])->timeout(8)->get(ShopeePayService::getGatewayUrl() . '/transactions?pageSize=' . $pageSize);
+                $provider = $filters['provider'] ?? ShopeePayService::getDefaultProvider();
+                $headers = [
+                    'X-API-Key'       => ShopeePayService::getApiKey(),
+                    'X-QRIS-Provider' => $provider,
+                ];
+                if ($provider === 'gopay' && ShopeePayService::getGoPayMerchantId()) {
+                    $headers['X-GoPay-Merchant-Id'] = ShopeePayService::getGoPayMerchantId();
+                }
+
+                $res = \Illuminate\Support\Facades\Http::withHeaders($headers)
+                    ->timeout(8)
+                    ->get(ShopeePayService::getGatewayUrl() . '/transactions', [
+                        'provider' => $provider,
+                        'pageSize' => $pageSize,
+                    ]);
 
                 if ($res->successful()) {
                     return [
-                        'status'  => 'success',
-                        'message' => 'Mutasi ShopeePay berhasil diambil',
-                        'data'    => $res->json('data.transactions') ?? []
+                        'status'   => 'success',
+                        'provider' => $provider,
+                        'message'  => 'Mutasi QRIS (' . strtoupper($provider) . ') berhasil diambil',
+                        'data'     => $res->json('data.transactions') ?? []
                     ];
                 }
             } catch (\Throwable $e) {

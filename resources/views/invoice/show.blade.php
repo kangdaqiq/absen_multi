@@ -664,7 +664,7 @@
                 </div>
             @elseif($subscription->status === 'unpaid' && !empty($qrisImage))
                 <div class="qris-section" id="qrisSection">
-                    <span class="qris-badge" style="background: #ecfdf5; color: #047857; border-color: #a7f3d0;">⚡ QRIS Otomatis (ShopeePay)</span>
+                    <span class="qris-badge" style="background: #ecfdf5; color: #047857; border-color: #a7f3d0;">⚡ QRIS Otomatis</span>
                     <h2 style="font-size: 1.35rem; color: var(--dark); margin-bottom: 4px;">Scan QRIS</h2>
                     <p style="font-size: 0.875rem; color: var(--gray-500);">
                         Dapat dibayar menggunakan BCA, Mandiri, BRI, BNI, Dana, GoPay, OVO, ShopeePay, Seabank, atau seluruh aplikasi perbankan berlogo QRIS.

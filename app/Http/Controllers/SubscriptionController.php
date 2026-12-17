@@ -170,7 +170,9 @@ class SubscriptionController extends Controller
         ];
 
         if ($existingPending) {
-            $existingPending->update($subscriptionData);
+            $existingPending->forceFill(array_merge($subscriptionData, [
+                'created_at' => $now,
+            ]))->save();
             $subscription = $existingPending;
         } else {
             $subscription = Subscription::create($subscriptionData);

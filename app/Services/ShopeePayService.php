@@ -12,13 +12,14 @@ use Illuminate\Support\Facades\Log;
 /**
  * ShopeePayService
  * 
- * Jembatan komunikasi antara Sistem Absensi Laravel dan ShopeePay Partner API Gateway
+ * Jembatan komunikasi antara Sistem Absensi Laravel dan QRIS Multi-Provider API Gateway
+ * (mendukung GoPay/GoBiz sebagai provider default & ShopeePay Partner)
  * untuk verifikasi mutasi dan aktivasi QRIS secara real-time & otomatis.
  */
 class ShopeePayService
 {
     /**
-     * Mendapatkan URL dasar ShopeePay API Gateway
+     * Mendapatkan URL dasar QRIS API Gateway
      */
     public static function getGatewayUrl(): string
     {
@@ -31,6 +32,24 @@ class ShopeePayService
     public static function getApiKey(): string
     {
         return (string) (config('services.shopeepay.api_key') ?: 'kunci-rahasia-anda-2026');
+    }
+
+    /**
+     * Mendapatkan provider QRIS aktif (default: gopay)
+     */
+    public static function getDefaultProvider(): string
+    {
+        $raw = strtolower(trim((string) config('services.qris.provider', env('QRIS_PROVIDER', 'gopay'))));
+        return in_array($raw, ['gopay', 'gobiz'], true) ? 'gopay' : 'shopeepay';
+    }
+
+    /**
+     * Mendapatkan GoPay Merchant ID opsional jika dikonfigurasi
+     */
+    public static function getGoPayMerchantId(): ?string
+    {
+        $id = config('services.shopeepay.gopay_merchant_id') ?: env('GOPAY_MERCHANT_ID');
+        return !empty($id) ? trim((string) $id) : null;
     }
 
     /**
@@ -57,14 +76,18 @@ class ShopeePayService
     }
 
     /**
-     * Cek validitas token ShopeePay merchant pada gateway
+     * Cek validitas token/sesi provider QRIS pada gateway (gopay | shopeepay | all)
      */
-    public static function checkTokenStatus(): array
+    public static function checkTokenStatus(?string $provider = null): array
     {
+        $activeProvider = $provider ?: self::getDefaultProvider();
+
         try {
             $response = Http::withHeaders([
                 'X-API-Key' => self::getApiKey(),
-            ])->timeout(8)->get(self::getGatewayUrl() . '/token-status');
+            ])->timeout(8)->get(self::getGatewayUrl() . '/token-status', [
+                'provider' => $activeProvider,
+            ]);
 
             if ($response->successful()) {
                 return $response->json('data') ?? ['token_status' => 'unknown'];
@@ -77,14 +100,15 @@ class ShopeePayService
     }
 
     /**
-     * Cek mutasi pembayaran masuk di ShopeePay Gateway berdasarkan nominal dan waktu awal.
+     * Cek mutasi pembayaran masuk di QRIS Gateway (GoPay / ShopeePay) berdasarkan nominal dan waktu awal.
      *
      * @param float|int $amount Nominal yang dicari
      * @param int|\DateTimeInterface $startTime Waktu awal pencarian mutasi
      * @param string|null $trxId Identifier invoice/subscription untuk proteksi anti double-claim
+     * @param string|null $provider Provider spesifik ('gopay' | 'shopeepay'), default dari config
      * @return array|null Mengembalikan data transaksi jika lunas, atau null jika belum ditemukan
      */
-    public static function checkPayment(float|int $amount, int|\DateTimeInterface $startTime, ?string $trxId = null): ?array
+    public static function checkPayment(float|int $amount, int|\DateTimeInterface $startTime, ?string $trxId = null, ?string $provider = null): ?array
     {
         $startSeconds = ($startTime instanceof \DateTimeInterface)
             ? $startTime->getTimestamp()
@@ -95,25 +119,48 @@ class ShopeePayService
             return null;
         }
 
+        $activeProvider = $provider ? strtolower(trim($provider)) : self::getDefaultProvider();
+        $headers = [
+            'X-API-Key'       => self::getApiKey(),
+            'X-QRIS-Provider' => $activeProvider,
+            'Content-Type'    => 'application/json',
+        ];
+        if ($activeProvider === 'gopay' && self::getGoPayMerchantId()) {
+            $headers['X-GoPay-Merchant-Id'] = self::getGoPayMerchantId();
+        }
+
         try {
-            $response = Http::withHeaders([
-                'X-API-Key'    => self::getApiKey(),
-                'Content-Type' => 'application/json',
-            ])->timeout(config('services.shopeepay.timeout', 10))
+            $response = Http::withHeaders($headers)
+              ->timeout(config('services.shopeepay.timeout', 10))
               ->post(self::getGatewayUrl() . '/check-payment', [
                   'amount'    => $targetAmount,
                   'startTime' => $startSeconds,
                   'trx_id'    => $trxId,
+                  'provider'  => $activeProvider,
               ]);
 
             if ($response->successful()) {
                 $data = $response->json();
                 if (!empty($data['paid']) && !empty($data['transaction'])) {
-                    return $data['transaction'];
+                    $tx = $data['transaction'];
+                    if (empty($tx['provider'])) {
+                        $tx['provider'] = $data['provider'] ?? $activeProvider;
+                    }
+                    return $tx;
                 }
+            } else {
+                Log::warning('QRIS Gateway checkPayment non-2xx response', [
+                    'provider'  => $activeProvider,
+                    'status'    => $response->status(),
+                    'body'      => mb_substr($response->body(), 0, 500),
+                    'amount'    => $targetAmount,
+                    'startTime' => $startSeconds,
+                    'trx_id'    => $trxId,
+                ]);
             }
         } catch (\Throwable $e) {
-            Log::error('ShopeePay checkPayment error: ' . $e->getMessage(), [
+            Log::error('QRIS Gateway checkPayment error: ' . $e->getMessage(), [
+                'provider'  => $activeProvider,
                 'amount'    => $targetAmount,
                 'startTime' => $startSeconds,
                 'trx_id'    => $trxId,
@@ -125,9 +172,9 @@ class ShopeePayService
 
     /**
      * Cek status pembayaran untuk subscription sekolah secara spesifik.
-     * Jika ditemukan mutasi lunas di ShopeePay, otomatis aktivasi paket langganan.
+     * Jika ditemukan mutasi lunas di QRIS Gateway (GoPay / ShopeePay), otomatis aktivasi paket langganan.
      */
-    public static function checkSubscription(Subscription $subscription): ?array
+    public static function checkSubscription(Subscription $subscription, ?string $provider = null): ?array
     {
         if ($subscription->status === 'paid') {
             return [
@@ -136,16 +183,24 @@ class ShopeePayService
             ];
         }
 
-        // Hitung waktu awal (15 menit sebelum tagihan dibuat sebagai batas toleransi)
-        $startTime = $subscription->created_at
-            ? $subscription->created_at->copy()->subMinutes(15)->getTimestamp()
-            : now()->subHour()->getTimestamp();
+        // Hitung waktu awal (15 menit sebelum tagihan dibuat, dibatasi maks 7 hari ke belakang)
+        $minStart = now()->subDays(7);
+        $baseCreated = $subscription->created_at
+            ? $subscription->created_at->copy()->subMinutes(15)
+            : now()->subHour();
+
+        if ($baseCreated->lt($minStart)) {
+            $baseCreated = $minStart;
+        }
+
+        $startTime = min($baseCreated->getTimestamp(), now()->getTimestamp());
 
         $scopeId = 'SUB-' . $subscription->id . ($subscription->unique_code ? '-' . $subscription->unique_code : '');
 
-        $transaction = self::checkPayment($subscription->amount, $startTime, $scopeId);
+        $transaction = self::checkPayment($subscription->amount, $startTime, $scopeId, $provider);
 
-        if ($transaction && !empty($transaction['status']) && $transaction['status'] === 'success') {
+        $txStatus = strtolower((string) ($transaction['status'] ?? ''));
+        if ($transaction && in_array($txStatus, ['success', 'paid', 'completed'], true)) {
             self::processPaidSubscription($subscription, $transaction);
             return $transaction;
         }
@@ -164,30 +219,39 @@ class ShopeePayService
         }
 
         return DB::transaction(function () use ($subscription, $transaction) {
-            $school = School::lockForUpdate()->find($subscription->school_id);
+            $lockedSubscription = Subscription::lockForUpdate()->find($subscription->id);
+            if (!$lockedSubscription || $lockedSubscription->status === 'paid') {
+                return true;
+            }
+
+            $school = School::lockForUpdate()->find($lockedSubscription->school_id);
             if (!$school) {
                 return false;
             }
 
-            $package = $subscription->package;
+            $package = $lockedSubscription->package;
             $now = now();
             $currentExpired = $school->expired_at;
             $baseDate = ($currentExpired && $currentExpired->isFuture()) ? clone $currentExpired : $now;
 
-            $newExpiredAt = $subscription->billing_cycle === 'yearly'
+            $newExpiredAt = $lockedSubscription->billing_cycle === 'yearly'
                 ? (clone $baseDate)->addYear()
                 : (clone $baseDate)->addMonth();
 
-            $refId = (string) ($transaction['transactionId'] ?? $transaction['orderSn'] ?? ('SPAY-' . time()));
+            $txProvider = strtolower((string) ($transaction['provider'] ?? self::getDefaultProvider()));
+            $refPrefix = $txProvider === 'gopay' ? 'GOPAY-' : 'SPAY-';
+            $refId = (string) ($transaction['transactionId'] ?? $transaction['orderSn'] ?? ($refPrefix . time()));
 
             // Update record subscription
-            $subscription->update([
+            $lockedSubscription->update([
                 'status'         => 'paid',
                 'paid_at'        => $now,
                 'expired_at'     => $newExpiredAt,
                 'payment_method' => 'qris',
                 'payment_ref'    => $refId,
             ]);
+
+            $subscription->refresh();
 
             // Update batas kuota & masa aktif sekolah
             $updateSchool = [
@@ -208,7 +272,8 @@ class ShopeePayService
 
             $school->update($updateSchool);
 
-            Log::info("ShopeePay QRIS Subscription activated for School #{$school->id} ({$school->name}) - Ref: {$refId} - Expired: {$newExpiredAt->format('Y-m-d')}");
+            $providerLabel = strtoupper((string) ($transaction['provider'] ?? self::getDefaultProvider()));
+            Log::info("QRIS ({$providerLabel}) Subscription activated for School #{$school->id} ({$school->name}) - Ref: {$refId} - Expired: {$newExpiredAt->format('Y-m-d')}");
 
             // Kirim notifikasi bukti bayar via WhatsApp ke Admin Sekolah
             try {

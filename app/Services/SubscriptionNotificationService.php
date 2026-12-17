@@ -204,7 +204,7 @@ class SubscriptionNotificationService
             "• Total Pembayaran: *{$totalFormatted}*\n\n" .
             "💳 *Link Pembayaran & QRIS:*\n" .
             "👉 {$invoiceUrl}\n\n" .
-            "_Pembayaran via QRIS Manual (BCA, Mandiri, BRI, BNI, Dana, GoPay, OVO, ShopeePay). Setelah pembayaran berhasil, kirim bukti bayar untuk verifikasi admin._\n\n" .
+            "_Pembayaran via QRIS Otomatis (BCA, Mandiri, BRI, BNI, Dana, GoPay, OVO, ShopeePay, dll). Langganan akan aktif secara otomatis setelah pembayaran terverifikasi._\n\n" .
             "Terima kasih atas kerja samanya. 🙏";
 
         $sender = $this->determineSenderDevice($school);

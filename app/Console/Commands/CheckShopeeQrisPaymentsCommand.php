@@ -14,26 +14,57 @@ class CheckShopeeQrisPaymentsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'qris:check-shopee {--hours=24 : Jam ke belakang untuk cek tagihan belum lunas}';
+    protected $signature = 'qris:check-shopee
+                            {--hours=168 : Jam ke belakang untuk cek tagihan belum lunas (default 7 hari)}
+                            {--provider= : Provider QRIS (gopay|shopeepay), default sesuai QRIS_PROVIDER di .env}
+                            {--debug : Tampilkan diagnostik koneksi gateway & status sesi/token GoPay/ShopeePay}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Cek mutasi pembayaran QRIS ShopeePay secara otomatis untuk tagihan langganan sekolah yang berstatus unpaid';
+    protected $description = 'Cek mutasi pembayaran QRIS (GoPay/ShopeePay) secara otomatis untuk tagihan langganan sekolah yang berstatus unpaid';
 
     /**
      * Execute the console command.
      */
     public function handle(): int
     {
+        $provider = $this->option('provider')
+            ? strtolower(trim((string) $this->option('provider')))
+            : ShopeePayService::getDefaultProvider();
+
+        if ($this->option('debug')) {
+            $this->line('=== Diagnostik QRIS Multi-Provider Gateway ===');
+            $this->line('QRIS_MODE     : ' . config('services.qris.mode'));
+            $this->line('QRIS_PROVIDER : ' . $provider);
+            $this->line('Gateway URL   : ' . ShopeePayService::getGatewayUrl());
+            $healthy = ShopeePayService::checkHealth();
+            $this->line('Health Check  : ' . ($healthy ? 'OK (Online)' : 'GAGAL (Tidak dapat dijangkau)'));
+            if ($healthy) {
+                $allStatus = ShopeePayService::checkTokenStatus('all');
+                if (isset($allStatus['gopay']) || isset($allStatus['shopeepay'])) {
+                    $gp = $allStatus['gopay'] ?? [];
+                    $sp = $allStatus['shopeepay'] ?? [];
+                    $this->line('GoPay Status  : ' . ($gp['token_status'] ?? 'unknown') . ' (' . ($gp['message'] ?? '-') . ')');
+                    $this->line('Shopee Status : ' . ($sp['token_status'] ?? 'unknown') . ' (' . ($sp['message'] ?? '-') . ')');
+                } else {
+                    $statusText = $allStatus['token_status'] ?? 'unknown';
+                    $msgText = $allStatus['message'] ?? '-';
+                    $this->line("Token Status  : {$statusText} ({$msgText})");
+                }
+            }
+            $this->newLine();
+        }
+
         if (!ShopeePayService::isAutomaticMode()) {
             $this->comment('Mode QRIS otomatis tidak aktif (QRIS_MODE=' . config('services.qris.mode') . '). Pengecekan dilewati.');
             return self::SUCCESS;
         }
 
         $hours = (int) $this->option('hours');
+        $cutoff = now()->subHours($hours);
         $this->info("Memeriksa tagihan QRIS belum lunas dalam {$hours} jam terakhir...");
 
         $unpaidSubscriptions = Subscription::with(['school', 'package'])
@@ -42,7 +73,10 @@ class CheckShopeeQrisPaymentsCommand extends Command
                 $q->where('payment_method', 'qris')
                   ->orWhereNull('payment_method');
             })
-            ->where('created_at', '>=', now()->subHours($hours))
+            ->where(function ($q) use ($cutoff) {
+                $q->where('created_at', '>=', $cutoff)
+                  ->orWhere('updated_at', '>=', $cutoff);
+            })
             ->get();
 
         if ($unpaidSubscriptions->isEmpty()) {
@@ -50,7 +84,8 @@ class CheckShopeeQrisPaymentsCommand extends Command
             return self::SUCCESS;
         }
 
-        $this->line("Ditemukan {$unpaidSubscriptions->count()} tagihan belum lunas. Menghubungi ShopeePay Gateway...");
+        $providerUpper = strtoupper($provider);
+        $this->line("Ditemukan {$unpaidSubscriptions->count()} tagihan belum lunas. Menghubungi QRIS Gateway ({$providerUpper})...");
 
         $paidCount = 0;
         foreach ($unpaidSubscriptions as $sub) {
@@ -58,10 +93,11 @@ class CheckShopeeQrisPaymentsCommand extends Command
             $this->line("  -> Cek Tagihan #{$sub->id} | {$schoolName} | Rp " . number_format($sub->amount, 0, ',', '.'));
 
             try {
-                $matched = ShopeePayService::checkSubscription($sub);
-                if ($matched && !empty($matched['status']) && $matched['status'] === 'success') {
+                $matched = ShopeePayService::checkSubscription($sub, $provider);
+                $txStatus = strtolower((string) ($matched['status'] ?? ''));
+                if ($matched && in_array($txStatus, ['success', 'paid', 'completed'], true)) {
                     $ref = $matched['transactionId'] ?? $matched['orderSn'] ?? 'OK';
-                    $this->info("     ✓ [LUNAS] Terverifikasi pembayaran ShopeePay (Ref: {$ref}). Langganan berhasil diaktifkan!");
+                    $this->info("     ✓ [LUNAS] Terverifikasi pembayaran {$providerUpper} (Ref: {$ref}). Langganan berhasil diaktifkan!");
                     $paidCount++;
                 } else {
                     $this->comment("     - Belum ada mutasi masuk.");

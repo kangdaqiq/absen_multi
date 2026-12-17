@@ -38,11 +38,15 @@ class CheckShopeeQrisPaymentsCommand extends Command
         if ($this->option('debug')) {
             $this->line('=== Diagnostik QRIS Multi-Provider Gateway ===');
             $this->line('QRIS_MODE     : ' . config('services.qris.mode'));
-            $this->line('QRIS_PROVIDER : ' . $provider);
+            $this->line('QRIS_PROVIDER : ' . ($provider ?: 'auto (ikuti DEFAULT_PROVIDER di gateway)'));
             $this->line('Gateway URL   : ' . ShopeePayService::getGatewayUrl());
             $healthy = ShopeePayService::checkHealth();
             $this->line('Health Check  : ' . ($healthy ? 'OK (Online)' : 'GAGAL (Tidak dapat dijangkau)'));
             if ($healthy) {
+                $gwInfo = ShopeePayService::getGatewayInfo();
+                if (!empty($gwInfo['default_provider'])) {
+                    $this->line('Gateway Default: ' . $gwInfo['default_provider']);
+                }
                 $allStatus = ShopeePayService::checkTokenStatus('all');
                 if (isset($allStatus['gopay']) || isset($allStatus['shopeepay'])) {
                     $gp = $allStatus['gopay'] ?? [];
@@ -84,8 +88,8 @@ class CheckShopeeQrisPaymentsCommand extends Command
             return self::SUCCESS;
         }
 
-        $providerUpper = strtoupper($provider);
-        $this->line("Ditemukan {$unpaidSubscriptions->count()} tagihan belum lunas. Menghubungi QRIS Gateway ({$providerUpper})...");
+        $providerLabel = $provider ? strtoupper($provider) : 'GATEWAY DEFAULT';
+        $this->line("Ditemukan {$unpaidSubscriptions->count()} tagihan belum lunas. Menghubungi QRIS Gateway ({$providerLabel})...");
 
         $paidCount = 0;
         foreach ($unpaidSubscriptions as $sub) {
@@ -97,7 +101,8 @@ class CheckShopeeQrisPaymentsCommand extends Command
                 $txStatus = strtolower((string) ($matched['status'] ?? ''));
                 if ($matched && in_array($txStatus, ['success', 'paid', 'completed'], true)) {
                     $ref = $matched['transactionId'] ?? $matched['orderSn'] ?? 'OK';
-                    $this->info("     ✓ [LUNAS] Terverifikasi pembayaran {$providerUpper} (Ref: {$ref}). Langganan berhasil diaktifkan!");
+                    $matchedProv = strtoupper((string) ($matched['provider'] ?? $providerLabel));
+                    $this->info("     ✓ [LUNAS] Terverifikasi pembayaran {$matchedProv} (Ref: {$ref}). Langganan berhasil diaktifkan!");
                     $paidCount++;
                 } else {
                     $this->comment("     - Belum ada mutasi masuk.");

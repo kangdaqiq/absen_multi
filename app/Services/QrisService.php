@@ -31,21 +31,17 @@ class QrisService
     public const FEE_CODE_RUPIAH = '55020256';
 
     /**
-     * Get Base QRIS string from configuration sesuai provider aktif (gopay | shopeepay).
+     * Get Base QRIS string fallback lokal jika API Gateway sedang tidak dapat dijangkau.
      */
     public static function getBaseQrisString(?string $provider = null): string
     {
-        $activeProvider = strtolower(trim((string) ($provider ?: ShopeePayService::getDefaultProvider())));
+        $configured = $provider ?: ShopeePayService::getDefaultProvider();
+        $activeProvider = strtolower(trim((string) ($configured ?: 'gopay')));
         $isGoPay = in_array($activeProvider, ['gopay', 'gobiz'], true);
 
-        $providerConfig = null;
         $genericConfig = null;
-
         if (function_exists('config')) {
             try {
-                $providerConfig = $isGoPay
-                    ? config('services.qris.gopay_base_string')
-                    : config('services.qris.shopeepay_base_string');
                 $genericConfig = config('services.qris.base_string')
                     ?: config('services.qris.qris_string');
             } catch (\Throwable $e) {
@@ -53,20 +49,8 @@ class QrisService
             }
         }
 
-        // Gunakan QRIS_BASE_STRING generik hanya jika cocok dengan provider aktif
-        // (mencegah QRIS ShopeePay lama di .env menimpa provider default GoPay)
         if (!empty($genericConfig)) {
-            $upper = strtoupper($genericConfig);
-            $looksShopee = str_contains($upper, 'ID.CO.SHOPEE');
-            $looksGopay  = str_contains($upper, 'COM.GO-JEK');
-
-            if (($isGoPay && $looksGopay) || (!$isGoPay && $looksShopee) || (!$looksShopee && !$looksGopay)) {
-                return trim($genericConfig);
-            }
-        }
-
-        if (!empty($providerConfig)) {
-            return trim($providerConfig);
+            return trim($genericConfig);
         }
 
         return $isGoPay ? self::DEFAULT_GOPAY_QRIS : self::DEFAULT_SHOPEEPAY_QRIS;
@@ -120,6 +104,15 @@ class QrisService
         string $feeType = 'persen',
         float|int $feeValue = 0.7
     ): string {
+        // Prioritas utama: generate langsung dari QRIS API Gateway (/create-qris)
+        // agar selalu sinkron dengan DEFAULT_PROVIDER & QRIS statis di server gateway.
+        if ($amount && $amount > 0 && empty($baseQris) && !$serviceFee && ShopeePayService::isAutomaticMode()) {
+            $gatewayData = ShopeePayService::createDynamicQris($amount);
+            if (!empty($gatewayData['qris_code'])) {
+                return (string) $gatewayData['qris_code'];
+            }
+        }
+
         $qris = trim($baseQris ?: self::getBaseQrisString());
 
         if (empty($qris)) {
@@ -204,25 +197,27 @@ class QrisService
                 $pageSize = $filters['pageSize'] ?? 20;
                 $provider = $filters['provider'] ?? ShopeePayService::getDefaultProvider();
                 $headers = [
-                    'X-API-Key'       => ShopeePayService::getApiKey(),
-                    'X-QRIS-Provider' => $provider,
+                    'X-API-Key' => ShopeePayService::getApiKey(),
                 ];
-                if ($provider === 'gopay' && ShopeePayService::getGoPayMerchantId()) {
+                $query = ['pageSize' => $pageSize];
+                if ($provider) {
+                    $headers['X-QRIS-Provider'] = $provider;
+                    $query['provider'] = $provider;
+                }
+                if ((!$provider || $provider === 'gopay') && ShopeePayService::getGoPayMerchantId()) {
                     $headers['X-GoPay-Merchant-Id'] = ShopeePayService::getGoPayMerchantId();
                 }
 
                 $res = \Illuminate\Support\Facades\Http::withHeaders($headers)
                     ->timeout(8)
-                    ->get(ShopeePayService::getGatewayUrl() . '/transactions', [
-                        'provider' => $provider,
-                        'pageSize' => $pageSize,
-                    ]);
+                    ->get(ShopeePayService::getGatewayUrl() . '/transactions', $query);
 
                 if ($res->successful()) {
+                    $resolvedProvider = $res->json('provider') ?? ($provider ?: 'default');
                     return [
                         'status'   => 'success',
-                        'provider' => $provider,
-                        'message'  => 'Mutasi QRIS (' . strtoupper($provider) . ') berhasil diambil',
+                        'provider' => $resolvedProvider,
+                        'message'  => 'Mutasi QRIS (' . strtoupper($resolvedProvider) . ') berhasil diambil',
                         'data'     => $res->json('data.transactions') ?? []
                     ];
                 }

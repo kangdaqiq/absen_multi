@@ -35,12 +35,86 @@ class ShopeePayService
     }
 
     /**
-     * Mendapatkan provider QRIS aktif (default: gopay)
+     * Mendapatkan override provider QRIS dari Laravel (null = ikuti DEFAULT_PROVIDER di API Gateway)
      */
-    public static function getDefaultProvider(): string
+    public static function getDefaultProvider(): ?string
     {
-        $raw = strtolower(trim((string) config('services.qris.provider', env('QRIS_PROVIDER', 'gopay'))));
-        return in_array($raw, ['gopay', 'gobiz'], true) ? 'gopay' : 'shopeepay';
+        $raw = config('services.qris.provider');
+        if (empty($raw)) {
+            return null;
+        }
+        $normalized = strtolower(trim((string) $raw));
+        return in_array($normalized, ['gopay', 'gobiz'], true) ? 'gopay' : 'shopeepay';
+    }
+
+    /**
+     * Mendapatkan info gateway (termasuk default_provider & daftar provider aktif)
+     */
+    public static function getGatewayInfo(): ?array
+    {
+        try {
+            $response = Http::timeout(4)->get(self::getGatewayUrl() . '/');
+            if ($response->successful()) {
+                return $response->json();
+            }
+        } catch (\Throwable $e) {
+            Log::warning('QRIS Gateway info check failed: ' . $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Generate Dynamic QRIS langsung dari API Gateway (POST /create-qris)
+     * agar 100% sinkron dengan DEFAULT_PROVIDER & QRIS statis di server gateway.
+     */
+    public static function createDynamicQris(float|int $amount, ?string $provider = null): ?array
+    {
+        $targetAmount = (int) round($amount);
+        if ($targetAmount <= 0) {
+            return null;
+        }
+
+        $activeProvider = $provider ? strtolower(trim($provider)) : self::getDefaultProvider();
+        $headers = [
+            'X-API-Key'    => self::getApiKey(),
+            'Content-Type' => 'application/json',
+        ];
+        $payload = [
+            'amount' => $targetAmount,
+        ];
+
+        if ($activeProvider) {
+            $headers['X-QRIS-Provider'] = $activeProvider;
+            $payload['provider'] = $activeProvider;
+        }
+
+        try {
+            $response = Http::withHeaders($headers)
+                ->timeout(config('services.shopeepay.timeout', 10))
+                ->post(self::getGatewayUrl() . '/create-qris', $payload);
+
+            if ($response->successful()) {
+                $data = $response->json('data');
+                if (!empty($data['qris_code'])) {
+                    return $data;
+                }
+            }
+
+            Log::warning('QRIS Gateway createDynamicQris non-2xx or missing qris_code', [
+                'provider' => $activeProvider ?? 'gateway-default',
+                'status'   => $response->status(),
+                'body'     => mb_substr($response->body(), 0, 500),
+                'amount'   => $targetAmount,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('QRIS Gateway createDynamicQris error: ' . $e->getMessage(), [
+                'provider' => $activeProvider ?? 'gateway-default',
+                'amount'   => $targetAmount,
+            ]);
+        }
+
+        return null;
     }
 
     /**
@@ -76,18 +150,17 @@ class ShopeePayService
     }
 
     /**
-     * Cek validitas token/sesi provider QRIS pada gateway (gopay | shopeepay | all)
+     * Cek validitas token/sesi provider QRIS pada gateway (gopay | shopeepay | all | null=default gateway)
      */
     public static function checkTokenStatus(?string $provider = null): array
     {
         $activeProvider = $provider ?: self::getDefaultProvider();
+        $query = $activeProvider ? ['provider' => $activeProvider] : [];
 
         try {
             $response = Http::withHeaders([
                 'X-API-Key' => self::getApiKey(),
-            ])->timeout(8)->get(self::getGatewayUrl() . '/token-status', [
-                'provider' => $activeProvider,
-            ]);
+            ])->timeout(8)->get(self::getGatewayUrl() . '/token-status', $query);
 
             if ($response->successful()) {
                 return $response->json('data') ?? ['token_status' => 'unknown'];
@@ -105,7 +178,7 @@ class ShopeePayService
      * @param float|int $amount Nominal yang dicari
      * @param int|\DateTimeInterface $startTime Waktu awal pencarian mutasi
      * @param string|null $trxId Identifier invoice/subscription untuk proteksi anti double-claim
-     * @param string|null $provider Provider spesifik ('gopay' | 'shopeepay'), default dari config
+     * @param string|null $provider Provider spesifik ('gopay' | 'shopeepay'), null = ikuti DEFAULT_PROVIDER gateway
      * @return array|null Mengembalikan data transaksi jika lunas, atau null jika belum ditemukan
      */
     public static function checkPayment(float|int $amount, int|\DateTimeInterface $startTime, ?string $trxId = null, ?string $provider = null): ?array
@@ -121,36 +194,40 @@ class ShopeePayService
 
         $activeProvider = $provider ? strtolower(trim($provider)) : self::getDefaultProvider();
         $headers = [
-            'X-API-Key'       => self::getApiKey(),
-            'X-QRIS-Provider' => $activeProvider,
-            'Content-Type'    => 'application/json',
+            'X-API-Key'    => self::getApiKey(),
+            'Content-Type' => 'application/json',
         ];
-        if ($activeProvider === 'gopay' && self::getGoPayMerchantId()) {
+        $payload = [
+            'amount'    => $targetAmount,
+            'startTime' => $startSeconds,
+            'trx_id'    => $trxId,
+        ];
+
+        if ($activeProvider) {
+            $headers['X-QRIS-Provider'] = $activeProvider;
+            $payload['provider'] = $activeProvider;
+        }
+        if ((!$activeProvider || $activeProvider === 'gopay') && self::getGoPayMerchantId()) {
             $headers['X-GoPay-Merchant-Id'] = self::getGoPayMerchantId();
         }
 
         try {
             $response = Http::withHeaders($headers)
               ->timeout(config('services.shopeepay.timeout', 10))
-              ->post(self::getGatewayUrl() . '/check-payment', [
-                  'amount'    => $targetAmount,
-                  'startTime' => $startSeconds,
-                  'trx_id'    => $trxId,
-                  'provider'  => $activeProvider,
-              ]);
+              ->post(self::getGatewayUrl() . '/check-payment', $payload);
 
             if ($response->successful()) {
                 $data = $response->json();
                 if (!empty($data['paid']) && !empty($data['transaction'])) {
                     $tx = $data['transaction'];
                     if (empty($tx['provider'])) {
-                        $tx['provider'] = $data['provider'] ?? $activeProvider;
+                        $tx['provider'] = $data['provider'] ?? ($activeProvider ?: 'qris');
                     }
                     return $tx;
                 }
             } else {
                 Log::warning('QRIS Gateway checkPayment non-2xx response', [
-                    'provider'  => $activeProvider,
+                    'provider'  => $activeProvider ?? 'gateway-default',
                     'status'    => $response->status(),
                     'body'      => mb_substr($response->body(), 0, 500),
                     'amount'    => $targetAmount,
@@ -160,7 +237,7 @@ class ShopeePayService
             }
         } catch (\Throwable $e) {
             Log::error('QRIS Gateway checkPayment error: ' . $e->getMessage(), [
-                'provider'  => $activeProvider,
+                'provider'  => $activeProvider ?? 'gateway-default',
                 'amount'    => $targetAmount,
                 'startTime' => $startSeconds,
                 'trx_id'    => $trxId,
@@ -238,8 +315,8 @@ class ShopeePayService
                 ? (clone $baseDate)->addYear()
                 : (clone $baseDate)->addMonth();
 
-            $txProvider = strtolower((string) ($transaction['provider'] ?? self::getDefaultProvider()));
-            $refPrefix = $txProvider === 'gopay' ? 'GOPAY-' : 'SPAY-';
+            $txProvider = strtolower((string) ($transaction['provider'] ?? self::getDefaultProvider() ?? 'qris'));
+            $refPrefix = $txProvider === 'gopay' ? 'GOPAY-' : ($txProvider === 'shopeepay' ? 'SPAY-' : 'QRIS-');
             $refId = (string) ($transaction['transactionId'] ?? $transaction['orderSn'] ?? ($refPrefix . time()));
 
             // Update record subscription
@@ -272,7 +349,7 @@ class ShopeePayService
 
             $school->update($updateSchool);
 
-            $providerLabel = strtoupper((string) ($transaction['provider'] ?? self::getDefaultProvider()));
+            $providerLabel = strtoupper((string) ($transaction['provider'] ?? self::getDefaultProvider() ?? 'QRIS'));
             Log::info("QRIS ({$providerLabel}) Subscription activated for School #{$school->id} ({$school->name}) - Ref: {$refId} - Expired: {$newExpiredAt->format('Y-m-d')}");
 
             // Kirim notifikasi bukti bayar via WhatsApp ke Admin Sekolah

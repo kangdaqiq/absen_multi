@@ -37,9 +37,9 @@ return [
 
     'qris' => [
         'mode' => env('QRIS_MODE', 'automatic'),
-        'provider' => strtolower((string) env('QRIS_PROVIDER', env('DEFAULT_PROVIDER', 'gopay'))),
-        'gopay_base_string' => env('GOPAY_QRIS_BASE_STRING', env('GOPAY_QRIS_STATIC', '00020101021126610014COM.GO-JEK.WWW01189360091430490729470210G0490729470303UMI51440014ID.CO.QRIS.WWW0215ID10266456308010303UMI5204899953033605802ID5910Jagat Tech6015TULANGBAWANG BA61053459462070703A01630420E9')),
-        'shopeepay_base_string' => env('SHOPEEPAY_QRIS_BASE_STRING', env('QRIS_STATIC', '00020101021126610016ID.CO.SHOPEE.WWW01189360091800235336060208235336060303UMI51440014ID.CO.QRIS.WWW0215ID10265729711860303UMI5204581753033605802ID5910Jagat Tech6015TULANGBAWANG BA61053459462070703A0163045F57')),
+        // Kosongkan agar otomatis mengikuti DEFAULT_PROVIDER di QRIS API Gateway (gopay | shopeepay)
+        'provider' => env('QRIS_PROVIDER') ? strtolower(trim((string) env('QRIS_PROVIDER'))) : null,
+        // Opsional: hanya sebagai fallback lokal jika API Gateway sedang tidak dapat dijangkau
         'base_string' => env('QRIS_BASE_STRING', env('QRIS_STRING')),
         'merchant_name' => env('QRIS_MERCHANT_NAME', 'JAGAT TECH - SOFTWARE'),
         'image_url' => env('QRIS_IMAGE_URL'),
